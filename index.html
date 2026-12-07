@@ -1,0 +1,1632 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F7F6F1">
+<title>Swap</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;600&display=swap">
+<style>
+/* Swap, the iOS demo ported to the web. One phone-sized app: full screen on a phone or in a browser's device preview,
+   a phone frame on a wide desktop window. Same tokens as App/Brand/Theme.swift. */
+#app {
+  --paper: #F7F6F1; --surface: #FFFFFF; --ink: #1D1A14; --on-ink: #F7F6F1; --sec: #6B665C;
+  --rule: rgba(29,26,20,.12); --pen: #3A54B5; --glass: rgba(255,255,255,.66); --glass-line: rgba(255,255,255,.7);
+  --hl: #FFE25A; --hl-soft: rgba(255,226,90,.35); --signal: #E5372B; --ok: #34C759;
+  --vdark: #1B1915; --vpaper: #F7F6F1; --vink: #1D1A14; --vwhite: #F7F6F1; --cut: var(--paper);
+  --serif: 'New York', ui-serif, 'Newsreader', Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --hand: 'Noteworthy', 'Caveat', 'Bradley Hand', cursive;
+  --st: max(env(safe-area-inset-top, 0px), 10px);
+  --sb: max(env(safe-area-inset-bottom, 0px), 10px);
+  --top: calc(var(--st) + 22px);
+  --bi: calc(var(--sb) + 66px);
+  color-scheme: light;
+}
+#app[data-theme="ink"], #app .force-dark {
+  --paper: #14120E; --surface: #1F1C16; --ink: #F4F2EA; --on-ink: #14120E; --sec: #A39E92;
+  --rule: rgba(244,242,234,.12); --pen: #8FA3F0; --glass: rgba(44,41,35,.62); --glass-line: rgba(255,255,255,.12); color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  #app[data-theme="system"] {
+    --paper: #14120E; --surface: #1F1C16; --ink: #F4F2EA; --on-ink: #14120E; --sec: #A39E92;
+    --rule: rgba(244,242,234,.12); --pen: #8FA3F0; --glass: rgba(44,41,35,.62); --glass-line: rgba(255,255,255,.12); color-scheme: dark;
+  }
+}
+#app .force-light {
+  --paper: #F7F6F1; --surface: #FFFFFF; --ink: #1D1A14; --on-ink: #F7F6F1; --sec: #6B665C;
+  --rule: rgba(29,26,20,.12); --pen: #3A54B5; --cut: #F7F6F1; color-scheme: light;
+}
+html { height: 100%; box-sizing: border-box; }
+body { height: 100%; margin: 0; background: #E4E2DB; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+#stage { height: 100%; display: grid; place-items: center; }
+#app { position: relative; width: 100%; height: 100%; overflow: hidden; overflow: clip; background: var(--paper); color: var(--ink); font-family: var(--serif); user-select: none; -webkit-user-select: none; }
+#statusbar, #homebar { display: none; }
+@media (min-width: 700px) and (min-height: 760px) {
+  #app { width: 402px; height: 874px; max-height: calc(100% - 32px); border-radius: 54px; box-shadow: 0 0 0 11px #121110, 0 0 0 12px #2a2826, 0 40px 100px rgba(0,0,0,.28); --st: 50px; --sb: 22px; }
+  #statusbar { display: flex; position: absolute; z-index: 200; left: 0; right: 0; top: 0; height: 50px; padding: 0 34px 0 44px; align-items: center; justify-content: space-between; font: 600 16px/1 var(--sans); pointer-events: none; color: var(--sbc, var(--ink)); transition: color .3s; }
+  #statusbar .isl { position: absolute; left: 50%; top: 11px; width: 122px; height: 35px; margin-left: -61px; border-radius: 20px; background: #000; }
+  #homebar { display: block; position: absolute; z-index: 200; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--sbc, var(--ink)); opacity: .85; pointer-events: none; }
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+input { font: inherit; color: inherit; }
+img { -webkit-user-drag: none; user-select: none; }
+.ic { display: block; flex: none; }
+.spacer { flex: 1 1 0; min-height: 0; }
+.row { display: flex; align-items: center; }
+.col { display: flex; flex-direction: column; }
+.caps { font-family: var(--sans); font-weight: 600; text-transform: uppercase; white-space: pre-line; line-height: 1.5; }
+.rule { height: 1px; background: var(--rule); flex: none; }
+.pen { font-family: var(--hand); font-weight: 300; color: var(--pen); display: inline-block; line-height: 1.1; white-space: nowrap; }
+.mark { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mark img { width: 100%; height: 100%; object-fit: contain; animation: bob 1.6s ease-in-out infinite alternate; }
+.mark.flip { transform: scaleX(-1); }
+@keyframes bob { from { transform: translateY(2px); } to { transform: translateY(-2px); } }
+
+/* Highlighter: a hand-drawn stroke behind a word */
+.mt { line-height: 1.16; }
+.w { display: inline; }
+.mk { position: relative; display: inline-block; padding: 0 2px; color: var(--vink); isolation: isolate; }
+.mk > svg, .hlbar { position: absolute; z-index: -1; fill: var(--hl); overflow: visible; transform-origin: left center; }
+.mk > svg { left: -6px; top: 20%; width: calc(100% + 12px); height: 78%; }
+.mt.anim .mk > svg, .hlbar.anim { animation: hlin .55s ease-out .25s both; }
+@keyframes hlin { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Buttons */
+.b-ink, .b-out { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border-radius: 14px; font: 600 15px/1 var(--sans); letter-spacing: 3px; text-transform: uppercase; flex: none; transition: transform .2s, opacity .2s; }
+.b-ink { background: var(--ink); color: var(--on-ink); }
+.b-out { box-shadow: inset 0 0 0 1.2px var(--ink); color: var(--ink); }
+.b-ink:active { transform: scale(.98); opacity: .9; }
+.b-ink:disabled { opacity: .3; cursor: default; }
+.b-link { font: 400 18px/1.2 var(--serif); text-decoration: underline; text-underline-offset: 3px; align-self: center; padding: 4px 8px; color: var(--ink); }
+.b-link:active { opacity: .5; }
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 6px 24px rgba(0,0,0,.12), inset 0 0 0 .5px var(--glass-line); }
+.htag { display: inline-block; align-self: flex-start; font: 700 9.5px/1 var(--sans); letter-spacing: 1.6px; padding: 5px 10px; border-radius: 20px; box-shadow: inset 0 0 0 1px currentColor; }
+.kstamp { font: 700 9px/1 var(--sans); letter-spacing: 2.7px; padding: 3px 7px; border-radius: 4px; box-shadow: inset 0 0 0 1.3px var(--ink); color: var(--ink); align-self: flex-start; }
+.band { width: 5px; border-radius: 3px; flex: none; }
+.card { background: var(--surface); border-radius: 20px; color: var(--ink); }
+.bookcard { display: flex; gap: 14px; padding: 16px; background: var(--surface); border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.04); width: 100%; box-sizing: border-box; text-align: left; }
+.bookcard .band { width: 5px; align-self: stretch; }
+.bookcard b { display: block; font: 500 20px/1.15 var(--serif); color: var(--ink); }
+.bookcard span span { display: block; font: 400 15px/1.3 var(--serif); color: var(--sec); margin-top: 4px; }
+.bookcard.large { padding: 22px; }
+.bookcard.large .band { width: 7px; }
+.bookcard.large b { font-size: 34px; }
+.bookcard.large span span { font-size: 20px; color: var(--ink); }
+.choice { display: flex; align-items: center; gap: 14px; padding: 15px 0; width: 100%; font: 400 21px/1.2 var(--serif); color: var(--ink); }
+.choice .tick { margin-left: auto; animation: pop .25s ease-out; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+
+/* Screens */
+.scr { position: absolute; inset: 0; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; }
+.pad { padding-left: 24px; padding-right: 24px; box-sizing: border-box; }
+.scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-y; }
+.scroll::-webkit-scrollbar { display: none; }
+.root { transition: opacity .4s ease; }
+.root.out { opacity: 0; pointer-events: none; }
+.ob-step { transition: transform .45s cubic-bezier(.2,.8,.25,1), opacity .45s ease; }
+.ob-step.enter { transform: translateX(100%); opacity: 0; }
+.ob-step.leave { transform: translateX(-100%); opacity: 0; }
+.stephead { position: relative; height: 44px; display: flex; align-items: center; justify-content: center; flex: none; }
+.stephead button { position: absolute; left: 24px; top: 0; width: 44px; height: 44px; display: flex; align-items: center; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) var(--f, 50%), var(--rule) var(--f, 50%)); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) var(--f, 50%), var(--rule) var(--f, 50%)); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.06); }
+.slider::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+
+/* Nav stacks */
+.nav { position: absolute; inset: 0; overflow: hidden; }
+.navpage { position: absolute; inset: 0; background: var(--paper); color: var(--ink); transition: transform .42s cubic-bezier(.2,.8,.25,1); }
+.navpage.right { transform: translateX(100%); }
+.navpage.under { transform: translateX(-28%); }
+.navpage.shadow { box-shadow: -10px 0 30px rgba(0,0,0,.08); }
+.backbtn { width: 44px; height: 44px; display: flex; align-items: center; color: var(--ink); flex: none; }
+.iconbtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink); flex: none; }
+
+/* Tab bar */
+.tabbar { position: absolute; left: 40px; right: 40px; bottom: calc(var(--sb) + 4px); z-index: 20; display: flex; gap: 4px; padding: 5px; border-radius: 40px; color: var(--ink); transition: background .3s, color .3s; }
+.tabbar.ondark { background: rgba(40,38,34,.5); color: #fff; --glass-line: rgba(255,255,255,.14); }
+.tabbar button { position: relative; flex: 1; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 9.5px/1 var(--sans); letter-spacing: 1.2px; text-transform: uppercase; border-radius: 30px; z-index: 1; }
+.tabbar .pill { position: absolute; top: 5px; bottom: 5px; border-radius: 30px; background: rgba(29,26,20,.07); transition: left .35s cubic-bezier(.3,1.3,.5,1), width .35s; z-index: 0; }
+#app[data-theme="ink"] .tabbar .pill, .tabbar.ondark .pill { background: rgba(255,255,255,.18); }
+
+/* Covers and sheets */
+.cover { position: absolute; inset: 0; transform: translateY(100%); transition: transform .45s cubic-bezier(.2,.8,.25,1); background: var(--paper); color: var(--ink); }
+.cover.in { transform: none; }
+.sheet-wrap { position: absolute; inset: 0; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(0,0,0,.28); opacity: 0; transition: opacity .35s; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); color: var(--ink); border-radius: 28px 28px 0 0; transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.8,.25,1); overflow: hidden; display: flex; flex-direction: column; }
+.sheet.paper { background: var(--paper); }
+.sheet-wrap.in .sheet-dim { opacity: 1; }
+.sheet-wrap.in .sheet { transform: none; }
+.grab { position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--rule); z-index: 3; }
+.opt { display: flex; align-items: center; gap: 18px; padding: 14px 16px; border-radius: 18px; color: var(--ink); width: 100%; box-sizing: border-box; transition: background .25s; }
+.opt.on { background: var(--hl-soft); }
+.opt b { display: block; font: 500 24px/1.15 var(--serif); }
+.opt small { display: block; font: 400 16px/1.3 var(--serif); color: var(--sec); }
+.toast { position: absolute; left: 50%; z-index: 300; transform: translate(-50%, 30px); opacity: 0; transition: all .35s cubic-bezier(.2,.8,.25,1); padding: 12px 18px; border-radius: 30px; font: 500 14px/1.2 var(--sans); color: var(--ink); white-space: nowrap; pointer-events: none; }
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
+.menu { position: absolute; z-index: 400; min-width: 230px; border-radius: 14px; overflow: hidden; transform-origin: bottom right; animation: menuin .2s ease-out; color: var(--ink); }
+.menu button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 12px 16px; font: 400 17px/1.2 var(--sans); box-sizing: border-box; }
+.menu button + button { border-top: .5px solid var(--rule); }
+@keyframes menuin { from { transform: scale(.85); opacity: 0; } }
+.alert-wrap { position: absolute; inset: 0; z-index: 500; background: rgba(0,0,0,.3); display: grid; place-items: center; animation: fadein .2s; }
+.alert { width: 270px; border-radius: 16px; overflow: hidden; text-align: center; color: var(--ink); animation: menuin .2s; }
+.alert h4 { margin: 18px 16px 4px; font: 600 17px/1.3 var(--sans); }
+.alert p { margin: 0 16px 16px; font: 400 13px/1.35 var(--sans); }
+.alert button { display: block; width: 100%; padding: 12px; font: 400 17px/1.2 var(--sans); color: #0A84FF; border-top: .5px solid var(--rule); text-align: center; }
+.alert button.bold { font-weight: 600; }
+.alert button.red { color: #FF3B30; }
+@keyframes fadein { from { opacity: 0; } }
+.sw { width: 51px; height: 31px; border-radius: 16px; background: rgba(120,120,128,.18); position: relative; flex: none; transition: background .25s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); transition: transform .25s cubic-bezier(.3,1.3,.5,1); }
+.sw.on { background: var(--ok); }
+.sw.on::after { transform: translateX(20px); }
+.sw.locked { opacity: .6; }
+
+/* Feed */
+.feed { position: absolute; inset: 0; background: var(--vdark); overflow: hidden; touch-action: none; }
+.fpages { position: absolute; inset: 0; }
+.page { position: absolute; inset: 0; overflow: hidden; will-change: transform; background: var(--vdark); }
+.fpages.anim .page { transition: transform .42s cubic-bezier(.22,1,.36,1), border-radius .42s; }
+.page.fadein { animation: fadein .45s ease; }
+.ftop { position: absolute; left: 0; right: 0; top: calc(var(--st) + 2px); z-index: 6; display: flex; flex-direction: column; gap: 10px; pointer-events: none; transition: color .3s; }
+.ftop .btns { display: flex; align-items: center; padding: 0 16px; transition: opacity .3s; }
+.ftop button { pointer-events: auto; }
+.ftop .pillbtn { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 20px; font: 600 13px/1 var(--sans); color: var(--ink); }
+.ftop .circbtn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); margin-left: auto; }
+.ftop .dhead { padding: 0 24px; display: flex; flex-direction: column; gap: 10px; }
+.segs { display: flex; gap: 5px; }
+.segs i { flex: 1; height: 4px; border-radius: 2px; background: currentColor; opacity: .25; }
+.segs i.on { background: var(--hl); opacity: 1; }
+
+.scene { position: absolute; inset: 0; overflow: hidden; transition: opacity .7s ease-in-out; }
+.scene.s-dark { background: var(--vdark); color: var(--vwhite); }
+.scene.s-paper { background: var(--vpaper); color: var(--vink); }
+.grid { position: absolute; inset: 0; background-image: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px); background-size: 34px 34px; opacity: .055; pointer-events: none; }
+.s-in { position: absolute; left: 28px; right: 28px; top: 15%; display: flex; flex-direction: column; align-items: flex-start; }
+.s-num { font: 500 160px/1.08 var(--serif); letter-spacing: -.01em; white-space: nowrap; max-width: 100%; }
+.s-word { font: 600 96px/1.1 var(--serif); white-space: nowrap; margin-top: 40px; transform-origin: left center; max-width: 100%; }
+.s-chart { position: relative; align-self: stretch; height: 130px; margin-right: 10px; }
+.s-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.s-chart path { fill: none; stroke: var(--signal); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
+.s-chart .dot { position: absolute; right: -7px; top: -6px; width: 13px; height: 13px; border-radius: 50%; background: var(--signal); transition: opacity .2s; }
+.s-bar { align-self: stretch; height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); margin-top: 22px; position: relative; overflow: hidden; }
+.s-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--signal); }
+.s-boxes { display: flex; align-items: center; gap: 14px; margin-top: 70px; }
+.s-boxes .bx { width: 66px; height: 66px; border-radius: 6px; box-shadow: inset 0 0 0 2.5px currentColor; box-sizing: border-box; display: grid; place-items: center; transition: opacity .3s; }
+.s-boxes .bx.hi { background: var(--hl); color: var(--vink); box-shadow: inset 0 0 0 2.5px var(--vink); }
+.s-boxes .bx.hi svg { transition: transform .4s cubic-bezier(.3,1.5,.5,1), opacity .3s; }
+.s-boxes .arr { color: #3A54B5; transition: opacity .3s; }
+.illo { position: absolute; inset: 0; background: var(--vpaper); color: var(--vink); opacity: 0; transition: opacity .7s ease-in-out; }
+.illo.on { opacity: 1; }
+.illo img { position: absolute; left: 36px; width: calc(100% - 72px); top: 50%; max-height: 62%; object-fit: contain; }
+
+.video { color: var(--vink); }
+.video.fg-dark { color: var(--vwhite); }
+.vtop { position: absolute; left: 24px; right: 24px; top: var(--top); display: flex; align-items: center; justify-content: space-between; z-index: 2; transition: opacity .3s; }
+.fmtbtn { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 20px; font: 600 11px/1 var(--sans); letter-spacing: 1.4px; text-transform: uppercase; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+.vbottom { position: absolute; left: 24px; right: 24px; bottom: calc(var(--bi) + 26px); display: flex; align-items: flex-end; gap: 12px; z-index: 2; }
+.vleft { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.vcap { min-height: 120px; display: flex; flex-wrap: wrap; align-content: flex-end; column-gap: 7.7px; font: 500 32px/1.12 var(--serif); }
+.vcap.chunk { animation: fadein .25s ease; }
+.vcap .todo { opacity: .35; }
+.vsrc { font: 400 15px/1.3 var(--serif); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vside { display: flex; flex-direction: column; gap: 26px; align-items: center; padding-bottom: 6px; }
+.vside button { width: 30px; height: 30px; display: grid; place-items: center; }
+.vside .saved { color: var(--hl); }
+.quizbtn { width: auto !important; height: auto !important; display: flex !important; flex-direction: column; align-items: center; gap: 5px; font: 600 8.5px/1 var(--sans); letter-spacing: 1.2px; text-transform: uppercase; color: inherit; }
+.quizbtn .q { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, currentColor 13%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 .5px color-mix(in srgb, currentColor 35%, transparent); transition: transform .2s; }
+.quizbtn:active .q { transform: scale(.92); }
+.quizfloat { position: absolute; right: 24px; bottom: calc(var(--bi) + 200px); z-index: 3; }
+.vprog { position: absolute; left: 24px; right: 24px; bottom: calc(var(--bi) + 6px); height: 3px; z-index: 2; }
+.vprog i { position: absolute; left: 0; bottom: 0; height: 2.5px; border-radius: 2px; background: currentColor; opacity: .9; }
+.vpause { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; display: grid; place-items: center; color: #fff; z-index: 3; opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s cubic-bezier(.3,1.4,.5,1); pointer-events: none; }
+.video .vpause { background: rgba(120,120,120,.28); }
+.paused .vpause { opacity: 1; transform: none; }
+.tapplay { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(0,0,0,.25); }
+.tapplay span { padding: 14px 22px; border-radius: 30px; font: 600 13px/1 var(--sans); letter-spacing: 2px; text-transform: uppercase; color: var(--ink); display: flex; gap: 8px; align-items: center; }
+
+.page.listen, .page.read, .page.lightpage, .page.recallpage { background: var(--paper); color: var(--ink); }
+.l-sent { display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; font: 500 34px/1.15 var(--serif); }
+.l-sent.enter { animation: rise .45s cubic-bezier(.2,.8,.25,1); }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.l-sent .todo { opacity: .25; }
+.l-next { font: 400 20px/1.35 var(--serif); opacity: .3; margin-top: 18px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.scrub { height: 4px; border-radius: 2px; background: var(--rule); position: relative; flex: none; }
+.scrub i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--ink); }
+.clock { display: flex; justify-content: space-between; margin-top: 8px; font: 400 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--sec); }
+.ppbtn { width: 74px; height: 74px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
+.ans { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; width: 100%; box-sizing: border-box; font: 400 21px/1.25 var(--serif); color: var(--ink); transition: background .35s; text-align: left; }
+.ans.right { background: rgba(255,226,90,.55); }
+.ans.wrong span { text-decoration: underline; text-decoration-color: var(--signal); text-underline-offset: 4px; }
+.reveal { animation: rise .4s cubic-bezier(.2,.8,.25,1); }
+.timeline { position: relative; display: flex; flex-direction: column; gap: 26px; }
+.timeline .line { position: absolute; left: 7px; top: 10px; bottom: 10px; width: 1.5px; background: var(--ink); transform-origin: top; animation: draw .9s ease-out .3s both; }
+@keyframes draw { from { transform: scaleY(0); } }
+.tl { display: flex; gap: 16px; align-items: flex-start; position: relative; }
+.tl .dotc { width: 15px; height: 15px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--ink); background: var(--paper); margin-top: 5px; flex: none; }
+.tl .dotc.f { background: var(--ink); }
+.plan { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 16px; box-sizing: border-box; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); transition: box-shadow .25s; text-align: left; }
+.plan.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.setcard { background: var(--surface); border-radius: 20px; padding: 0 16px; }
+.setrow { display: flex; align-items: center; gap: 16px; padding: 15px 0; width: 100%; color: var(--ink); box-sizing: border-box; text-align: left; }
+.thumbs { display: flex; gap: 16px; }
+.thumbs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--ink); }
+.thumb { width: 78px; height: 116px; border-radius: 14px; position: relative; box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; display: grid; place-items: center; }
+.thumb.on { box-shadow: inset 0 0 0 3px var(--hl); }
+.search { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
+.search input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; font: 400 17px/1.2 var(--serif); color: var(--ink); user-select: text; -webkit-user-select: text; }
+.search input::placeholder { color: var(--sec); }
+.ideaRow { display: flex; align-items: flex-start; gap: 16px; padding: 14px 0; width: 100%; color: var(--ink); }
+@keyframes circ { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+</style>
+
+<div id="stage"><div id="app" data-theme="paper"><div id="statusbar"><span id="sbtime">9:41</span><span class="isl"></span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .6 3.5l1.2 1.2A8.7 8.7 0 0 1 8 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5L13 5.9A7 7 0 0 0 8 3.9a7 7 0 0 0-5 2l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zM8 9l2-2a2.8 2.8 0 0 0-4 0z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".4"/></svg></span></div><div id="homebar"></div></div></div>
+
+<script>
+window.SWAP_DATA={"timings":{"a1":{"duration":38.731,"words":[["Here",0.0],["is",0.325],["a",0.453],["number",0.546],["that",0.824],["changes",0.987],["how",1.451],["you",1.637],["see",1.8],["a",2.02],["single",2.101],["day.",2.45],["If",3.437],["you",3.611],["get",3.75],["one",3.971],["percent",4.168],["better",4.574],["at",4.876],["something",4.981],["every",5.364],["day,",5.677],["after",6.316],["a",6.687],["year",6.792],["you",7.291],["are",7.43],["not",7.581],["three",7.744],["hundred",7.988],["and",8.266],["sixty",8.394],["five",8.754],["percent",8.998],["better.",9.369],["You",10.391],["are",10.565],["close",10.681],["to",10.983],["thirty",11.122],["seven",11.471],["times",11.796],["better.",12.19],["That",13.166],["is",13.467],["what",13.584],["compounding",13.758],["does.",14.385],["The",15.371],["problem",15.546],["is",15.917],["that",16.068],["one",16.265],["percent",16.474],["is",16.904],["invisible.",17.032],["On",18.111],["any",18.32],["given",18.529],["Tuesday,",18.808],["reading",19.47],["ten",19.841],["pages",20.132],["or",20.619],["skipping",20.851],["one",21.269],["dessert",21.478],["changes",22.094],["nothing",22.581],["you",22.906],["can",23.022],["see.",23.22],["So",24.149],["most",24.381],["people",24.613],["quit",24.926],["right",25.286],["before",25.553],["the",25.925],["curve",26.053],["bends",26.401],["upward.",26.714],["The",27.585],["idea",27.782],["is",28.212],["simple.",28.34],["Stop",29.025],["judging",29.385],["a",29.768],["habit",29.861],["by",30.186],["today's",30.348],["result.",30.743],["Judge",31.556],["it",31.858],["by",31.974],["where",32.136],["the",32.357],["line",32.485],["is",32.728],["pointing.",32.868],["Small",33.855],["habits",34.272],["compound,",34.656],["and",35.364],["your",35.561],["results",35.747],["are",36.165],["only",36.304],["the",36.571],["delayed",36.699],["echo",37.117],["of",37.523],["what",37.663],["you",37.837],["repeat.",37.988]]},"a2":{"duration":32.927,"words":[["Most",0.0],["of",0.348],["what",0.441],["you",0.604],["do",0.755],["every",0.952],["day,",1.231],["you",1.788],["do",1.95],["because",2.113],["something",2.392],["nearby",2.763],["reminded",3.274],["you.",3.75],["The",4.458],["phone",4.632],["on",4.923],["the",5.016],["desk",5.132],["reminds",5.515],["you",5.875],["to",6.002],["scroll.",6.118],["The",7.082],["cookie",7.256],["jar",7.558],["on",7.825],["the",7.93],["counter",8.046],["reminds",8.638],["you",9.021],["to",9.149],["snack.",9.276],["So",10.252],["if",10.437],["you",10.553],["want",10.681],["a",10.902],["new",10.995],["habit,",11.18],["do",11.819],["not",12.005],["rely",12.167],["on",12.481],["remembering.",12.609],["Make",13.932],["the",14.211],["cue",14.339],["impossible",14.664],["to",15.244],["miss.",15.36],["Want",16.556],["to",16.788],["read",16.893],["more?",17.102],["Put",17.996],["the",18.216],["book",18.321],["on",18.53],["your",18.646],["pillow,",18.809],["so",19.261],["you",19.424],["have",19.563],["to",19.714],["move",19.83],["it",20.051],["before",20.155],["you",20.457],["sleep.",20.608],["Want",21.583],["to",21.804],["drink",21.897],["more",22.164],["water?",22.338],["Fill",23.511],["a",23.754],["bottle",23.824],["and",24.172],["leave",24.347],["it",24.556],["where",24.648],["your",24.823],["coffee",24.997],["mug",25.287],["usually",25.589],["sits.",25.995],["Your",26.982],["environment",27.226],["is",27.807],["quietly",27.946],["voting",28.399],["all",28.828],["day",29.118],["long.",29.327],["Make",30.198],["it",30.465],["vote",30.593],["for",30.86],["the",30.976],["person",31.104],["you",31.51],["are",31.638],["trying",31.754],["to",32.033],["become.",32.137]]},"a3":{"duration":33.204,"words":[["When",0.0],["a",0.244],["habit",0.337],["fails,",0.639],["we",1.196],["usually",1.405],["blame",1.741],["ourselves.",2.009],["Not",3.437],["enough",3.669],["discipline,",3.924],["not",4.667],["enough",4.876],["time.",5.132],["But",6.107],["often",6.293],["the",6.56],["habit",6.687],["was",6.989],["simply",7.129],["too",7.477],["big.",7.697],["Here",8.766],["is",9.021],["a",9.137],["different",9.207],["rule.",9.532],["Shrink",10.612],["the",10.983],["habit",11.122],["until",11.447],["it",11.714],["takes",11.807],["two",12.063],["minutes.",12.26],["Read",13.305],["one",13.595],["page.",13.804],["Do",14.466],["one",14.675],["push-up.",14.872],["Write",15.812],["one",16.161],["sentence.",16.393],["It",17.252],["sounds",17.438],["silly,",17.786],["and",18.192],["that",18.366],["is",18.552],["the",18.668],["point.",18.796],["A",19.969],["habit",20.143],["has",20.468],["to",20.642],["be",20.747],["established",20.874],["before",21.455],["it",21.78],["can",21.873],["be",22.035],["improved.",22.163],["Once",23.173],["showing",23.463],["up",23.823],["becomes",23.986],["automatic,",24.346],["you",25.228],["can",25.356],["make",25.495],["it",25.704],["bigger.",25.82],["Reduce",27.028],["the",27.457],["effort,",27.608],["and",27.968],["the",28.119],["habit",28.235],["will",28.502],["stick.",28.699],["Start",29.663],["so",30.035],["small",30.278],["that",30.661],["it",30.824],["is",30.94],["harder",31.091],["to",31.428],["skip",31.567],["than",31.95],["to",32.136],["just",32.252],["do",32.507],["it.",32.728]]},"a4":{"duration":31.022,"words":[["Your",0.0],["day",0.302],["already",0.546],["has",0.929],["anchors.",1.173],["You",1.974],["pour",2.183],["coffee.",2.45],["You",3.053],["brush",3.239],["your",3.495],["teeth.",3.657],["You",4.458],["sit",4.656],["down",4.865],["at",5.085],["your",5.201],["desk.",5.364],["These",6.095],["happen",6.397],["without",6.699],["effort.",7.059],["So",7.872],["instead",8.081],["of",8.44],["inventing",8.557],["a",9.067],["new",9.207],["moment",9.427],["for",9.857],["a",10.031],["new",10.112],["habit,",10.333],["attach",10.948],["it",11.378],["to",11.471],["one",11.587],["of",11.738],["these.",11.831],["After",13.096],["I",13.444],["pour",13.56],["my",13.804],["coffee,",13.979],["I",14.548],["will",14.652],["read",14.838],["one",15.07],["page.",15.291],["After",16.475],["I",16.823],["close",16.939],["my",17.253],["laptop,",17.392],["I",18.089],["will",18.182],["write",18.344],["down",18.576],["tomorrow's",18.832],["top",19.308],["task.",19.551],["This",20.654],["is",20.875],["called",21.014],["habit",21.386],["stacking.",21.734],["The",22.814],["old",23.023],["habit",23.325],["becomes",23.65],["the",24.021],["cue",24.149],["for",24.486],["the",24.613],["new",24.753],["one.",24.973],["You",25.891],["do",26.065],["not",26.192],["need",26.332],["to",26.517],["remember.",26.622],["The",27.458],["routine",27.632],["you",28.073],["already",28.247],["have",28.642],["carries",28.956],["the",29.35],["new",29.478],["habit",29.687],["along",30.047],["with",30.349],["it.",30.558]]},"a5":{"duration":29.954,"words":[["Nobody",0.0],["keeps",0.441],["a",0.72],["perfect",0.813],["streak",1.196],["forever.",1.521],["You",2.368],["get",2.554],["sick,",2.74],["you",3.216],["travel,",3.367],["life",4.075],["happens.",4.354],["Missing",5.445],["one",5.875],["day",6.095],["is",6.351],["not",6.49],["the",6.653],["problem.",6.769],["The",7.43],["problem",7.581],["is",7.941],["what",8.139],["happens",8.313],["next.",8.696],["Missing",9.671],["once",10.089],["is",10.414],["an",10.565],["accident.",10.681],["Missing",11.831],["twice",12.202],["is",12.608],["the",12.748],["beginning",12.864],["of",13.247],["a",13.34],["new",13.421],["habit,",13.618],["the",14.211],["habit",14.385],["of",14.687],["not",14.791],["doing",14.965],["it.",15.279],["So",16.01],["here",16.219],["is",16.44],["the",16.556],["only",16.707],["rule",16.986],["you",17.253],["need",17.403],["when",17.624],["you",17.775],["slip.",17.914],["Never",18.832],["miss",19.122],["twice.",19.366],["Do",20.376],["the",20.573],["smallest",20.701],["possible",21.2],["version",21.63],["the",22.036],["very",22.14],["next",22.407],["day.",22.663],["Five",23.568],["minutes",23.893],["instead",24.219],["of",24.567],["thirty.",24.671],["One",25.693],["page",25.948],["instead",26.308],["of",26.633],["a",26.726],["chapter.",26.796],["The",27.748],["comeback",27.922],["matters",28.34],["more",28.735],["than",28.955],["the",29.106],["streak.",29.222]]},"a6":{"duration":30.279,"words":[["Most",0.0],["of",0.337],["us",0.453],["set",0.58],["goals",0.836],["around",1.207],["what",1.533],["we",1.707],["want",1.823],["to",2.02],["get.",2.136],["Lose",3.146],["ten",3.483],["pounds.",3.762],["Read",4.54],["twenty",4.783],["books.",5.143],["But",5.979],["lasting",6.188],["change",6.641],["often",7.059],["starts",7.407],["somewhere",7.767],["else,",8.15],["with",8.789],["who",8.998],["you",9.183],["want",9.311],["to",9.497],["become.",9.601],["Every",10.913],["action",11.285],["you",11.656],["take",11.819],["is",12.144],["a",12.283],["small",12.365],["vote",12.736],["for",13.05],["a",13.224],["type",13.293],["of",13.549],["person.",13.688],["Each",14.756],["page",15.035],["you",15.383],["read",15.569],["is",16.068],["a",16.266],["vote",16.347],["for",16.591],["being",16.73],["a",16.985],["reader.",17.078],["Each",18.065],["workout",18.355],["is",18.855],["a",18.982],["vote",19.052],["for",19.296],["being",19.435],["someone",19.725],["who",20.05],["trains.",20.201],["You",21.281],["do",21.455],["not",21.595],["need",21.757],["a",21.978],["unanimous",22.094],["vote.",22.616],["You",23.499],["just",23.708],["need",23.986],["to",24.195],["win",24.3],["the",24.509],["majority.",24.613],["Ask",25.867],["yourself,",26.215],["who",26.842],["is",27.098],["the",27.237],["person",27.365],["I",27.736],["want",27.852],["to",28.084],["be,",28.201],["and",28.653],["what",28.839],["would",29.002],["they",29.164],["do",29.315],["today?",29.513]]},"c1":{"duration":28.56,"words":[["Many",0.0],["people",0.325],["wait",0.615],["to",0.859],["feel",0.975],["confident",1.219],["before",1.695],["they",1.997],["act.",2.194],["They",2.902],["want",3.077],["to",3.228],["feel",3.332],["ready",3.576],["to",3.855],["speak",3.982],["up,",4.342],["to",4.841],["ask,",5.039],["to",5.561],["start.",5.735],["But",6.954],["confidence",7.187],["rarely",7.755],["comes",8.115],["first.",8.417],["It",9.23],["comes",9.404],["after.",9.671],["You",10.728],["take",10.913],["a",11.134],["small",11.204],["step",11.54],["while",11.923],["you",12.156],["are",12.272],["still",12.399],["nervous,",12.666],["it",13.433],["goes",13.607],["better",13.827],["than",14.094],["you",14.245],["feared,",14.396],["and",15.093],["the",15.267],["feeling",15.395],["catches",15.789],["up.",16.207],["That",17.322],["is",17.647],["how",17.775],["confidence",17.984],["is",18.506],["built,",18.645],["one",19.261],["action",19.528],["at",19.853],["a",19.981],["time.",20.062],["So",20.851],["do",21.049],["not",21.2],["wait",21.351],["to",21.594],["feel",21.734],["ready.",22.024],["Pick",22.93],["one",23.22],["small",23.475],["thing",23.824],["you",24.311],["would",24.439],["usually",24.625],["keep",24.961],["to",25.182],["yourself,",25.275],["and",26.134],["say",26.354],["it",26.575],["today,",26.68],["short",27.341],["and",27.701],["simple.",27.852]]},"d1":{"duration":29.025,"words":[["Your",0.0],["best",0.267],["focus",0.534],["of",0.94],["the",1.045],["day",1.161],["usually",1.474],["arrives",1.823],["early,",2.252],["before",2.914],["the",3.239],["messages",3.344],["and",3.82],["the",3.924],["meetings",4.029],["start",4.447],["pulling",4.748],["at",5.062],["you.",5.19],["Most",6.014],["people",6.327],["spend",6.653],["it",6.966],["on",7.094],["email.",7.256],["Here",8.092],["is",8.348],["a",8.452],["different",8.533],["habit.",8.87],["Decide",9.567],["the",9.985],["night",10.101],["before",10.321],["what",10.774],["your",10.937],["one",11.157],["hard",11.413],["thing",11.691],["is.",11.935],["The",12.725],["task",12.91],["that",13.34],["actually",13.514],["moves",13.932],["your",14.257],["work",14.454],["forward,",14.733],["the",15.43],["one",15.604],["you",15.755],["are",15.883],["quietly",16.022],["avoiding.",16.451],["Then",17.554],["do",17.821],["it",17.984],["first,",18.123],["before",18.75],["you",19.075],["open",19.238],["anything",19.516],["else.",19.888],["Even",20.84],["forty",21.165],["five",21.502],["minutes",21.804],["is",22.129],["enough.",22.268],["Do",23.208],["the",23.429],["hard",23.568],["thing",23.835],["first,",24.126],["before",24.718],["the",25.043],["day",25.159],["decides",25.403],["for",25.867],["you.",26.041],["Everything",26.877],["after",27.4],["that",27.736],["is",28.015],["a",28.154],["bonus.",28.224]]},"d2":{"duration":31.626,"words":[["Every",0.0],["time",0.325],["you",0.569],["switch",0.731],["from",1.057],["one",1.289],["task",1.509],["to",1.892],["another,",2.055],["part",2.635],["of",2.902],["your",2.995],["attention",3.146],["stays",3.634],["behind.",3.959],["Researchers",5.341],["call",5.933],["it",6.153],["attention",6.258],["residue.",6.745],["You",7.895],["open",8.127],["your",8.406],["email",8.591],["for",8.963],["a",9.114],["second,",9.195],["then",9.822],["go",10.043],["back",10.194],["to",10.391],["writing,",10.519],["but",11.401],["your",11.575],["mind",11.749],["is",12.016],["still",12.121],["half",12.411],["in",12.678],["the",12.771],["inbox.",12.91],["That",14.025],["is",14.304],["why",14.432],["a",14.722],["day",14.826],["full",15.117],["of",15.291],["quick",15.419],["checks",15.697],["feels",16.22],["so",16.545],["tiring",16.777],["and",17.427],["produces",17.659],["so",18.182],["little.",18.391],["The",19.378],["simple",19.563],["fix",19.946],["is",20.318],["to",20.469],["close",20.597],["what",20.91],["you",21.049],["are",21.154],["not",21.282],["using.",21.456],["Silence",22.501],["the",23.023],["phone,",23.139],["close",23.731],["the",24.08],["tabs,",24.196],["and",24.614],["put",24.788],["the",24.962],["phone",25.066],["in",25.368],["another",25.484],["room.",25.821],["It",26.912],["feels",27.098],["extreme",27.423],["the",27.899],["first",28.015],["time.",28.282],["Then",29.083],["you",29.316],["notice",29.455],["how",29.803],["much",29.931],["faster",30.128],["you",30.511],["get",30.651],["started.",30.825]]},"d3":{"duration":26.378,"words":[["If",0.0],["deep",0.244],["work",0.534],["is",0.859],["not",1.01],["on",1.184],["your",1.3],["calendar,",1.474],["something",2.171],["else",2.577],["will",2.81],["take",2.995],["its",3.216],["place.",3.379],["Meetings",4.377],["get",4.876],["scheduled.",5.062],["Focus",6.269],["does",6.757],["not.",7.012],["So",7.628],["treat",7.837],["your",8.127],["most",8.313],["important",8.568],["work",9.056],["like",9.985],["an",10.217],["appointment.",10.31],["Block",11.633],["ninety",12.016],["minutes,",12.376],["give",12.98],["the",13.189],["block",13.293],["a",13.537],["name,",13.642],["and",14.094],["protect",14.292],["it",14.71],["the",14.815],["way",14.931],["you",15.093],["would",15.198],["protect",15.36],["a",15.79],["meeting",15.906],["with",16.243],["your",16.394],["boss.",16.568],["When",17.566],["someone",17.798],["asks",18.124],["for",18.449],["that",18.576],["time,",18.774],["you",19.285],["can",19.412],["honestly",19.552],["say",19.958],["you",20.167],["are",20.295],["busy.",20.422],["Because",21.293],["you",21.618],["are.",21.792],["Protect",22.431],["your",22.849],["attention,",23.011],["because",23.708],["if",24.01],["it",24.137],["is",24.242],["not",24.37],["scheduled,",24.555],["it",25.229],["gets",25.403],["eaten.",25.658]]},"f1":{"duration":30.418,"words":[["Your",0.0],["mind",0.302],["has",0.615],["a",0.778],["fast",0.871],["mode",1.242],["and",1.556],["a",1.718],["slow",1.8],["mode.",2.101],["The",2.914],["fast",3.1],["mode",3.46],["answers",3.762],["instantly.",4.261],["It",5.387],["recognizes",5.584],["faces,",6.304],["finishes",7.047],["sentences,",7.546],["and",8.429],["makes",8.649],["most",8.928],["of",9.218],["your",9.323],["everyday",9.52],["choices.",9.996],["It",11.146],["is",11.331],["usually",11.494],["right.",11.889],["But",12.423],["it",12.632],["is",12.736],["confident",12.887],["even",13.456],["when",13.735],["it",13.909],["is",14.036],["wrong.",14.176],["The",15.197],["slow",15.383],["mode",15.673],["checks",15.94],["the",16.289],["work,",16.416],["but",16.892],["it",17.066],["takes",17.159],["effort,",17.473],["so",18.03],["it",18.204],["often",18.309],["stays",18.576],["asleep.",18.889],["For",19.899],["small",20.073],["decisions,",20.387],["trust",21.095],["the",21.443],["fast",21.571],["mode.",21.931],["For",22.651],["the",22.813],["ones",22.953],["that",23.243],["matter,",23.44],["slow",23.963],["down",24.265],["on",24.508],["purpose.",24.659],["Ask",25.739],["yourself",26.041],["one",26.471],["question.",26.703],["What",27.701],["am",27.933],["I",28.073],["assuming",28.166],["here?",28.676],["Then",29.338],["decide.",29.594]]},"m1":{"duration":26.703,"words":[["Most",0.0],["people",0.36],["try",0.697],["to",0.917],["save",1.057],["whatever",1.347],["is",1.741],["left",1.892],["at",2.206],["the",2.299],["end",2.415],["of",2.566],["the",2.659],["month.",2.775],["And",3.715],["at",3.901],["the",3.994],["end",4.122],["of",4.296],["the",4.389],["month,",4.505],["there",4.899],["is",5.12],["rarely",5.248],["anything",5.596],["left.",6.026],["Spending",6.943],["expands",7.465],["to",8.081],["fill",8.22],["whatever",8.487],["you",8.824],["have.",8.986],["So",10.194],["flip",10.403],["the",10.681],["order.",10.82],["The",11.389],["day",11.564],["you",11.761],["get",11.9],["paid,",12.086],["move",12.713],["a",12.98],["fixed",13.073],["amount",13.375],["into",13.735],["savings",13.967],["before",14.42],["you",14.722],["spend",14.861],["anything.",15.163],["Make",16.231],["it",16.487],["automatic,",16.603],["so",17.276],["you",17.439],["never",17.566],["have",17.787],["to",17.938],["decide.",18.054],["Start",18.913],["small",19.285],["if",19.633],["you",19.749],["need",19.877],["to.",20.086],["Even",20.596],["ten",20.922],["dollars",21.189],["builds",21.583],["the",21.932],["habit.",22.059],["Save",22.802],["first,",23.151],["spend",23.615],["second,",23.963],["and",24.405],["let",24.555],["the",24.706],["rest",24.822],["of",25.043],["the",25.136],["month",25.252],["adjust",25.507],["around",25.891],["it.",26.262]]},"m2":{"duration":27.585,"words":[["A",0.0],["lot",0.163],["of",0.337],["people",0.441],["wait",0.778],["for",1.045],["the",1.173],["perfect",1.289],["moment",1.73],["to",2.043],["invest.",2.183],["They",3.03],["want",3.216],["to",3.39],["buy",3.506],["at",3.738],["the",3.831],["bottom",3.947],["and",4.365],["sell",4.574],["at",4.83],["the",4.923],["top.",5.039],["Almost",5.944],["nobody",6.385],["manages",6.78],["it.",7.245],["What",7.906],["actually",8.15],["drives",8.545],["long",8.998],["term",9.23],["results",9.485],["is",9.95],["far",10.147],["less",10.403],["exciting.",10.623],["It",11.714],["is",11.9],["time.",12.051],["Money",12.794],["left",13.096],["to",13.328],["compound",13.456],["for",14.013],["decades",14.175],["grows",14.918],["in",15.278],["a",15.371],["way",15.441],["that",15.638],["clever",15.801],["timing",16.138],["rarely",16.59],["beats.",16.95],["Most",17.949],["of",18.251],["the",18.355],["gain",18.471],["comes",18.773],["from",19.028],["staying",19.237],["in",19.62],["long",19.76],["enough.",19.969],["The",20.979],["best",21.153],["plan",21.432],["is",21.792],["not",21.942],["the",22.128],["smartest",22.244],["one.",22.79],["It",23.324],["is",23.498],["the",23.626],["one",23.765],["you",23.963],["can",24.09],["stick",24.276],["with",24.566],["through",24.903],["the",25.193],["boring",25.298],["years",25.727],["and",26.145],["the",26.343],["scary",26.447],["ones.",26.9]]},"s1":{"duration":30.511,"words":[["When",0.0],["you",0.255],["feel",0.406],["bad,",0.65],["you",1.068],["probably",1.219],["reach",1.66],["for",1.916],["a",2.067],["big,",2.159],["vague",2.45],["word.",2.856],["Stressed.",3.773],["Upset.",4.563],["Overwhelmed.",5.364],["Those",6.896],["words",7.245],["are",7.558],["so",7.686],["wide",7.906],["that",8.255],["they",8.406],["are",8.545],["hard",8.684],["to",8.916],["act",9.056],["on.",9.358],["Try",10.019],["something",10.333],["more",10.716],["precise.",10.902],["Not",11.714],["stressed,",11.97],["but",12.562],["worried",12.771],["about",13.096],["Friday's",13.363],["deadline.",13.827],["Not",15.023],["upset,",15.302],["but",15.905],["embarrassed",16.103],["about",16.648],["what",16.892],["I",17.101],["said.",17.241],["Naming",18.46],["the",18.912],["feeling",19.052],["exactly",19.481],["creates",20.097],["a",20.515],["little",20.584],["space",20.851],["between",21.269],["you",21.652],["and",21.827],["it.",22.012],["You",22.871],["stop",23.08],["being",23.405],["the",23.707],["feeling,",23.835],["and",24.288],["start",24.485],["noticing",24.822],["it.",25.298],["And",26.029],["from",26.215],["that",26.412],["small",26.598],["distance,",26.935],["it",27.62],["gets",27.759],["much",28.003],["easier",28.282],["to",28.676],["decide",28.792],["what",29.292],["to",29.466],["do",29.582],["next.",29.768]]}},"texts":{"a1":{"script":"Here is a number that changes how you see a single day. If you get one percent better at something every day, after a year you are not three hundred and sixty five percent better. You are close to thirty seven times better. That is what compounding does. The problem is that one percent is invisible. On any given Tuesday, reading ten pages or skipping one dessert changes nothing you can see. So most people quit right before the curve bends upward. The idea is simple. Stop judging a habit by today's result. Judge it by where the line is pointing. Small habits compound, and your results are only the delayed echo of what you repeat.","read":["Imagine two people who start in the same place. One gets one percent better every day. The other gets one percent worse. After a week, you could not tell them apart. After a month, maybe a little. After a year, the gap is enormous.","IMG:scene","That is the quiet math of habits. One percent better each day multiplies to roughly thirty-seven times better over a year. The same math runs in reverse, which is why small bad habits feel harmless until suddenly they are not.","MARK:Your results are the delayed echo of what you repeat.","The hard part is that progress hides. You put in the work for weeks and the needle does not move. This is the moment most people decide the habit is not working. In reality, they are standing just before the point where the curve starts to bend.","IMG:illo","A better question than \"is this working yet?\" is \"which direction is this pointing?\" If the trajectory is right, patience does the rest. Pick one tiny habit, protect it, and let time do the multiplying."]},"a2":{"script":"Most of what you do every day, you do because something nearby reminded you. The phone on the desk reminds you to scroll. The cookie jar on the counter reminds you to snack. So if you want a new habit, do not rely on remembering. Make the cue impossible to miss. Want to read more? Put the book on your pillow, so you have to move it before you sleep. Want to drink more water? Fill a bottle and leave it where your coffee mug usually sits. Your environment is quietly voting all day long. Make it vote for the person you are trying to become.","read":["We like to think our choices come from motivation. In practice, a lot of them come from what is in front of us. The easier something is to notice, the more likely we are to do it.","IMG:illo","This is why willpower feels so unreliable. You are fighting your surroundings every time you try to do something new. A better approach is to design the surroundings first.","MARK:You do what you see.","Start with one habit and one cue. If you want to practice guitar, leave it on a stand in the middle of the room instead of in its case. If you want to stop scrolling in bed, charge your phone in the kitchen.","IMG:scene","Small changes like these feel almost too simple to matter. That is exactly why they work. You are not asking yourself to be stronger. You are making the right choice the obvious one."]},"a3":{"script":"When a habit fails, we usually blame ourselves. Not enough discipline, not enough time. But often the habit was simply too big. Here is a different rule. Shrink the habit until it takes two minutes. Read one page. Do one push-up. Write one sentence. It sounds silly, and that is the point. A habit has to be established before it can be improved. Once showing up becomes automatic, you can make it bigger. Reduce the effort, and the habit will stick. Start so small that it is harder to skip than to just do it.","read":["Every behavior has friction. The more steps between you and the action, the less likely it is to happen. This is why the gym across town loses to the couch, even when you really mean to go.","IMG:scene","The fix is not more motivation. It is less friction. Make the first step so easy that starting feels almost trivial.","MARK:Reduce the effort, and the habit will stick.","One useful rule is to scale any new habit down until it takes two minutes. Run three times a week becomes put on your running shoes. Study for an hour becomes open your notes. The goal of the first version is not results. It is simply showing up.","IMG:illo","Once the starting ritual is automatic, growing the habit is easy. You cannot improve a habit that does not exist yet. So start small enough that skipping would feel more awkward than doing it."]},"a4":{"script":"Your day already has anchors. You pour coffee. You brush your teeth. You sit down at your desk. These happen without effort. So instead of inventing a new moment for a new habit, attach it to one of these. After I pour my coffee, I will read one page. After I close my laptop, I will write down tomorrow's top task. This is called habit stacking. The old habit becomes the cue for the new one. You do not need to remember. The routine you already have carries the new habit along with it.","read":["Most new habits fail for a boring reason. We simply forget. There is no clear moment in the day when the new behavior is supposed to happen.","IMG:illo","Habit stacking solves this by borrowing a moment you already have. You take something you do every day without thinking and use it as the trigger for something new.","MARK:After I pour my coffee, I read one page.","The formula is short. After I do this current habit, I will do this new habit. The more specific the anchor, the better it works. After dinner is vague. After I put my plate in the sink is clear.","IMG:scene","You can even build small chains. After coffee, one page. After the page, one line in a journal. Each habit becomes the cue for the next, and your morning starts to run on rails."]},"a5":{"script":"Nobody keeps a perfect streak forever. You get sick, you travel, life happens. Missing one day is not the problem. The problem is what happens next. Missing once is an accident. Missing twice is the beginning of a new habit, the habit of not doing it. So here is the only rule you need when you slip. Never miss twice. Do the smallest possible version the very next day. Five minutes instead of thirty. One page instead of a chapter. The comeback matters more than the streak.","read":["Streaks are motivating right up until they break. Then, for many people, the whole habit breaks with them. One missed day turns into a week, and the week turns into giving up.","IMG:scene","The truth is that top performers miss days too. What separates them is how fast they get back. They do not let one slip become a pattern.","MARK:Missing twice is the start of a new habit.","A useful rule is never miss twice. If you skip today, tomorrow becomes non-negotiable, even if you only do a tiny version. The goal on a comeback day is not performance. It is to stay the kind of person who shows up.","IMG:illo","This takes the pressure off perfection. You are allowed to be human. You are just not allowed to quit quietly."]},"a6":{"script":"Most of us set goals around what we want to get. Lose ten pounds. Read twenty books. But lasting change often starts somewhere else, with who you want to become. Every action you take is a small vote for a type of person. Each page you read is a vote for being a reader. Each workout is a vote for being someone who trains. You do not need a unanimous vote. You just need to win the majority. Ask yourself, who is the person I want to be, and what would they do today?","read":["There are two ways to change a habit. You can focus on the outcome you want, or on the identity you want. Outcome goals are useful, but they end. Identity keeps going.","IMG:illo","Think of each action as a vote. One run does not make you a runner, and one skipped run does not undo it. But every repetition adds evidence about who you are.","MARK:Every action is a vote for who you are.","This is why small wins matter so much. They are proof. Over time, the proof becomes belief, and belief makes the next action easier.","IMG:scene","Try reframing one goal today. Instead of I want to read more, say I am a reader. Then ask what a reader would do in the next ten minutes, and cast that vote."]},"d1":{"script":"Your best focus of the day usually arrives early, before the messages and the meetings start pulling at you. Most people spend it on email. Here is a different habit. Decide the night before what your one hard thing is. The task that actually moves your work forward, the one you are quietly avoiding. Then do it first, before you open anything else. Even forty five minutes is enough. Do the hard thing first, before the day decides for you. Everything after that is a bonus.","read":["Attention is not equal across the day. For many people, the first hours after waking are the clearest. And for most people, those hours disappear into inboxes and chat.","IMG:scene","The fix is to make one decision the evening before. What is the single task that would make tomorrow a good day if it were the only thing you finished? Write it down.","MARK:Before the day decides for you.","In the morning, start with that task before anything reactive. No email, no news, no messages. Even a short block of real focus gets more done than hours of scattered work.","IMG:illo","Once the hard thing is moving, the rest of the day feels lighter. You are no longer carrying it in the back of your mind."]},"d2":{"script":"Every time you switch from one task to another, part of your attention stays behind. Researchers call it attention residue. You open your email for a second, then go back to writing, but your mind is still half in the inbox. That is why a day full of quick checks feels so tiring and produces so little. The simple fix is to close what you are not using. Silence the phone, close the tabs, and put the phone in another room. It feels extreme the first time. Then you notice how much faster you get started.","read":["We think of switching tasks as free. Glance at a message, then jump back in. But the mind does not switch as cleanly as the screen does.","IMG:scene","When you leave a task unfinished, a part of your attention keeps working on it in the background. This leftover attention makes the next task harder to think about clearly.","MARK:Attention residue is real.","The practical answer is to reduce switches, not to switch faster. Batch your messages into two or three moments a day. Close every window that is not part of the current task. Move the phone out of reach.","IMG:illo","At first it may feel uncomfortable, like you are missing something. Within a few days, most people find they finish focused work in less time and feel less drained at the end of the day."]},"d3":{"script":"If deep work is not on your calendar, something else will take its place. Meetings get scheduled. Focus does not. So treat your most important work like an appointment. Block ninety minutes, give the block a name, and protect it the way you would protect a meeting with your boss. When someone asks for that time, you can honestly say you are busy. Because you are. Protect your attention, because if it is not scheduled, it gets eaten.","read":["Most calendars are full of other people's priorities. Meetings, calls and reviews fill every gap, and real thinking happens in whatever is left over, usually late and tired.","IMG:illo","The answer is to put focus on the calendar first. A blocked hour with a clear name is much harder to give away than an empty slot.","MARK:If it's not scheduled, it gets eaten.","Start with one ninety-minute block, three times a week. Name it after the outcome, not the activity. Draft the proposal is better than focus time.","IMG:scene","Treat the block like a meeting you cannot move. Close messages, set a status, and start on time. After a few weeks, you will have a rhythm that protects your best work automatically."]},"m1":{"script":"Most people try to save whatever is left at the end of the month. And at the end of the month, there is rarely anything left. Spending expands to fill whatever you have. So flip the order. The day you get paid, move a fixed amount into savings before you spend anything. Make it automatic, so you never have to decide. Start small if you need to. Even ten dollars builds the habit. Save first, spend second, and let the rest of the month adjust around it.","read":["Saving what is left over sounds reasonable. In practice, there is almost never anything left over. Small expenses quietly expand to fill the space.","IMG:scene","The fix is to change the order. Savings come first, on payday, before you see the money as available.","MARK:Savings come first, not last.","Set up an automatic transfer for the day your income arrives. Choose an amount small enough that you will not undo it. You can raise it later, once it feels normal.","IMG:illo","Saving well is less about discipline than about design. When the money is already gone before you can spend it, you adapt without even noticing. This is general education, not personal financial advice."]},"m2":{"script":"A lot of people wait for the perfect moment to invest. They want to buy at the bottom and sell at the top. Almost nobody manages it. What actually drives long term results is far less exciting. It is time. Money left to compound for decades grows in a way that clever timing rarely beats. Most of the gain comes from staying in long enough. The best plan is not the smartest one. It is the one you can stick with through the boring years and the scary ones.","read":["Stories about investing usually focus on brilliant moves. Someone bought at exactly the right moment. These stories are memorable, and mostly misleading.","IMG:scene","The biggest factor in long-term growth is usually time. Compounding needs years to show its strength, and it only works if you stay invested long enough.","MARK:Staying in is the strategy.","That is why a simple plan you can follow often beats a clever one you abandon. Many people lose more by reacting to scary headlines than by any single bad pick.","IMG:illo","A good question to ask is not what will the market do next, but will I still be invested in ten years. This is general education, not personal financial advice."]},"s1":{"script":"When you feel bad, you probably reach for a big, vague word. Stressed. Upset. Overwhelmed. Those words are so wide that they are hard to act on. Try something more precise. Not stressed, but worried about Friday's deadline. Not upset, but embarrassed about what I said. Naming the feeling exactly creates a little space between you and it. You stop being the feeling, and start noticing it. And from that small distance, it gets much easier to decide what to do next.","read":["We often describe our inner life with a handful of blunt words. Fine, stressed, angry, tired. They are quick to say, and almost useless for knowing what to do.","IMG:illo","Being more exact helps. Is it stress, or is it worry about a specific conversation? Is it anger, or is it disappointment that someone let you down?","MARK:A precise word creates space.","When you find the right word, two things happen. The feeling usually loses a bit of its grip, and the next step becomes clearer. Worry about a deadline suggests a plan. Disappointment suggests a conversation.","IMG:scene","Try it once today. When you notice a strong feeling, pause and find three exact words for it. Write them down if you can. This is general education, not mental health advice."]},"c1":{"script":"Many people wait to feel confident before they act. They want to feel ready to speak up, to ask, to start. But confidence rarely comes first. It comes after. You take a small step while you are still nervous, it goes better than you feared, and the feeling catches up. That is how confidence is built, one action at a time. So do not wait to feel ready. Pick one small thing you would usually keep to yourself, and say it today, short and simple.","read":["There is a common belief that confident people feel sure of themselves before they act. Often it is the other way around. They act, and the feeling follows.","IMG:scene","Waiting to feel ready can become a trap. The longer you wait, the bigger the moment feels, and the more reasons you find to wait a little longer.","MARK:Confidence is built, not found.","The way out is to take small actions while you still feel unsure. Ask one question in a meeting. Send the message you have been drafting for days. Introduce yourself first.","IMG:illo","Each small action becomes evidence that you can handle it. Over time, the evidence adds up, and the nervous feeling shrinks to a size you can carry."]},"f1":{"script":"Your mind has a fast mode and a slow mode. The fast mode answers instantly. It recognizes faces, finishes sentences, and makes most of your everyday choices. It is usually right. But it is confident even when it is wrong. The slow mode checks the work, but it takes effort, so it often stays asleep. For small decisions, trust the fast mode. For the ones that matter, slow down on purpose. Ask yourself one question. What am I assuming here? Then decide.","read":["Psychologists often describe the mind as running on two systems. One is fast and automatic. The other is slow, deliberate and effortful.","IMG:scene","The fast system is brilliant at everyday life. It lets you read a room, catch a ball and drive a familiar road without thinking. The catch is that it also jumps to conclusions with complete confidence.","MARK:Ask your fast mind to show its work.","The slow system can catch those mistakes, but it is lazy by design. It only wakes up when something feels hard. So for important decisions, you have to wake it up on purpose.","IMG:illo","A simple trigger is one question. What am I assuming here? It slows you down just enough for the second system to check the first one's answer."]}}};
+</script>
+<script>
+(function () {
+'use strict';
+var D = window.SWAP_DATA || { timings: {}, texts: {} };
+var A = 'assets/';
+var app = document.getElementById('app');
+
+/* ================= Content (App/Model/Content.swift) ================= */
+var TOPICS = [
+  { id: 'money', name: 'Money & investing', tag: ['Make money', 'work quietly.'], c: '#2F6B4F', n: [72, 14] },
+  { id: 'focus', name: 'Focus & productivity', tag: ['Do more with less', 'distraction.'], c: '#2E7C86', n: [68, 12] },
+  { id: 'habits', name: 'Habits', tag: ['Small steps that', 'add up.'], c: '#C9892B', n: [66, 12] },
+  { id: 'confidence', name: 'Confidence & social skills', tag: ['Speak up', "before you're ready."], c: '#B5483A', n: [64, 11] },
+  { id: 'stress', name: 'Stress & anxiety', tag: ['Calm is a', 'skill.'], c: '#5C7C8A', n: [65, 12] },
+  { id: 'mind', name: 'How the mind works', tag: ['Know your', 'own mind.'], c: '#6B4E8A', n: [65, 13] }
+];
+var BOOKS = [
+  { id: 'atomic', title: 'Atomic Habits', author: 'James Clear', topic: 'habits', summary: 'Small changes that compound into big results.' },
+  { id: 'deepwork', title: 'Deep Work', author: 'Cal Newport', topic: 'focus', summary: 'Focus without distraction is the rarest skill at work.' },
+  { id: 'psymoney', title: 'The Psychology of Money', author: 'Morgan Housel', topic: 'money', summary: 'Doing well with money is about behavior, not math.' },
+  { id: 'agility', title: 'Emotional Agility', author: 'Susan David', topic: 'stress', summary: 'You are not your feelings. You can name them and move.' },
+  { id: 'confgap', title: 'The Confidence Gap', author: 'Russ Harris', topic: 'confidence', summary: 'Confidence follows action, not the other way around.' },
+  { id: 'fastslow', title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', topic: 'mind', summary: 'Two systems run your mind. Only one of them checks the work.' }
+];
+function I(id, book, order, title, lineMarked, read, scene, seconds, action, steps, q, opts, correct) {
+  return { id: id, book: book, order: order, title: title, lineMarked: lineMarked, read: read, scene: scene, seconds: seconds, action: action, steps: steps, q: q, options: opts, correct: correct };
+}
+var IDEAS = [
+  I('a1', 'atomic', 1, 'Small habits compound.', 'one percent', ['Tiny improvements look like nothing on any single day.', 'Stacked over a year, one percent a day adds up to a result you could never force in a week.'], { k: 'num', v: '1%', chart: true, dark: true }, 42, 'Pick one tiny habit and do it today.', ['Choose a habit', 'Make it obvious', 'Do it for 2 minutes'], ['Why do', 'small habits', 'matter?'], ['They feel good', 'They compound over time', 'They are easy to skip'], 1),
+  I('a2', 'atomic', 2, 'Make it obvious.', 'easier', ['The easier a behavior is to notice, the more likely you are to do it.', 'Set up your environment so the right choice is the obvious one.'], { k: 'boxes', dark: false }, 58, "Put tomorrow's book on your pillow.", ['Pick the habit', 'Place the cue', 'Notice it tomorrow'], ['What makes a habit more likely to', 'stick?', ''], ['Strong willpower', 'A clear trigger', 'Doing it for longer'], 1),
+  I('a3', 'atomic', 3, 'Make it easy.', 'two minutes', ['Every habit has friction. Remove a step and you are more likely to show up.', 'Scale the habit down until starting is almost silly.'], { k: 'bar', v: '2 min', f: 0.35, dark: true }, 56, 'Shrink one habit to two minutes.', ['Pick a habit', 'Cut it to 2 minutes', 'Do it now'], ["What's the main", 'takeaway', 'from this idea?'], ['Rely on motivation', 'Make it easy to start', 'Track only results'], 1),
+  I('a4', 'atomic', 4, 'Stack a new habit on an old one.', 'already do', ['Your day already has anchors: coffee, commute, brushing your teeth.', "Attach the new habit right after one of them, and it borrows the old habit's routine."], { k: 'word', v: 'After →', dark: false }, 51, 'Write one sentence: After I ___, I will ___.', ['Find an anchor', 'Attach the habit', 'Say it out loud'], ['What is', 'habit stacking', '?'], ['Doing many habits at once', 'Tying a new habit to an old one', 'Tracking habits in an app'], 1),
+  I('a5', 'atomic', 5, 'Never miss twice.', 'Missing twice', ['Perfect streaks are not the goal.', 'When you slip, the only rule is to get back on track the next day.'], { k: 'num', v: '×2', chart: false, dark: true }, 39, 'Plan your comeback for the habit you skipped.', ['Name the habit', 'Pick the time', 'Do the smallest version'], ['What is the rule after a', 'missed day', '?'], ['Start over next month', "Don't miss again tomorrow", 'Double the effort'], 1),
+  I('a6', 'atomic', 6, 'Become the type of person.', 'a vote', ['Goals are about what you get. Identity is about who you become.', 'Each small action is proof to yourself.'], { k: 'word', v: 'Vote.', dark: true }, 48, 'Do one thing a reader would do today.', ['Pick the identity', 'Pick the action', 'Cast the vote'], ['Identity habits focus on', 'who you become', ''], ['True', 'False', 'Only for athletes'], 0),
+  I('d1', 'deepwork', 1, 'Do the hard thing first.', 'hard thing', ['Your best focus comes before the inbox and the meetings.', 'Spend it on the one task that moves things forward.'], { k: 'word', v: 'First.', dark: true }, 60, "Write tomorrow's hard thing on a sticky note.", ['Pick the task', 'Write it down', 'Start before email'], ['Why do the', 'hard thing', 'first?'], ["It's the fastest", 'Before the day decides for you', 'It impresses people'], 1),
+  I('d2', 'deepwork', 2, 'Turn off the noise.', "close what you don't need", ['Every switch leaves some attention behind on the last task.', 'Close tabs and silence the phone before deep work.'], { k: 'bar', v: '47 sec', f: 0.25, dark: false }, 47, 'Put your phone in another room for 30 minutes.', ['Pick the block', 'Move the phone', 'Start the timer'], ['What does', 'switching tasks', 'cost you?'], ['Nothing', 'Some attention', 'Only time'], 1),
+  I('d3', 'deepwork', 3, 'Protect your attention.', 'on your calendar', ['If it is not scheduled, it gets eaten.', 'Block 90 minutes and guard it.'], { k: 'num', v: '90', chart: false, dark: true }, 58, "Block 90 minutes on tomorrow's calendar.", ['Open the calendar', 'Pick 90 minutes', 'Name the task'], ['How do you', 'protect', 'deep work?'], ['Wait for free time', 'Schedule it', 'Work late'], 1),
+  I('m1', 'psymoney', 1, 'Pay yourself first.', 'the day you get paid', ['Saving what is left at the end of the month rarely works.', 'Make it automatic and first.'], { k: 'bar', v: '20%', f: 0.2, dark: true }, 45, 'Set up one automatic transfer, even $10.', ['Open your bank', 'Pick an amount', 'Make it automatic'], ['When should you', 'save', '?'], ['At the end of the month', 'On payday, first', 'When you feel rich'], 1),
+  I('m2', 'psymoney', 2, 'Time beats timing.', 'staying in', ['Compounding needs time more than brilliance.', 'The best plan is the one you can stick with.'], { k: 'num', v: '30 yrs', chart: true, dark: false }, 52, 'Check how long your money has been invested.', ['Open the account', 'Find the start date', 'Leave it alone'], ['What drives most', 'long-term', 'gains?'], ['Perfect timing', 'Time invested', 'Hot tips'], 1),
+  I('s1', 'agility', 1, 'Name the feeling.', 'precise name', ["'Stressed' is vague. 'Worried about Friday' is something you can work with.", 'The more exact the word, the more room you get.'], { k: 'word', v: 'Name it.', dark: false }, 40, 'Write down one feeling in three exact words.', ['Pause', 'Find the word', 'Write it'], ['Why', 'name', 'a feeling?'], ['To ignore it', 'To get space from it', 'To share it online'], 1),
+  I('c1', 'confgap', 1, 'Act before you feel ready.', 'the feeling catches up', ['Waiting to feel ready keeps you waiting.', 'Take the small step while nervous.'], { k: 'word', v: 'Go.', dark: true }, 44, "Say one thing in a meeting you'd usually keep to yourself.", ['Pick the moment', 'Say it short', 'Notice the result'], ['What comes first,', 'action', 'or confidence?'], ['Confidence', 'Action', 'Neither'], 1),
+  I('f1', 'fastslow', 1, 'Your first answer is fast, not right.', 'Slow down', ['The fast mind guesses well most of the time.', 'For big decisions, ask it to show its work.'], { k: 'num', v: '2', chart: false, dark: false }, 50, 'Pause before your next big decision today.', ['Notice the decision', 'Ask: what am I assuming?', 'Then choose'], ['When should you', 'slow down', '?'], ['Always', 'When it matters', 'Never'], 1)
+];
+function topic(id) { return TOPICS.filter(function (t) { return t.id === id; })[0]; }
+function book(id) { return BOOKS.filter(function (b) { return b.id === id; })[0]; }
+function idea(id) { return IDEAS.filter(function (i) { return i.id === id; })[0]; }
+function bookIdeas(bid) { return IDEAS.filter(function (i) { return i.book === bid; }).sort(function (a, b) { return a.order - b.order; }); }
+function ideaBook(i) { return book(i.book); }
+function ideaTopic(i) { return topic(ideaBook(i).topic); }
+function ideasIn(tid) { return IDEAS.filter(function (i) { return ideaBook(i).topic === tid; }); }
+function booksIn(tid) { return BOOKS.filter(function (b) { return b.topic === tid; }); }
+function dur(i) { return i.seconds >= 60 ? Math.floor(i.seconds / 60) + ' min' : i.seconds + ' sec'; }
+
+/* ================= State (App/Model/AppState.swift) ================= */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+var S = {
+  onboarded: lsGet('swap.onboarded') === '1',
+  goal: 'Focus', topicIDs: ['focus', 'habits', 'mind'], scrollHours: 3,
+  tab: 'feed', format: 'watch', feedDark: true, ideasWatched: 0,
+  saved: ['a1', 'd1', 'm1', 's1'], watched: ['a1', 'd1', 'm1'], kept: ['s1', 'm1'], keptTotal: 42,
+  reviews: [{ id: 'a2', day: 7, done: false }, { id: 'd1', day: 3, done: false }, { id: 'm1', day: 1, done: false }],
+  todayAction: "Put tomorrow's book on your pillow.", todayActionBook: 'Atomic Habits', checkInDone: false,
+  journal: [['Dec 3', 'Read one page after coffee.'], ['Dec 2', 'Phone in the kitchen, 30 min of focus.']],
+  subscribed: false, cancelled: false,
+  appearance: 'paper', captions: true, speed: 1, notifyEvening: true, notifyQuestions: true, notifyWeek: true
+};
+function has(list, v) { return list.indexOf(v) >= 0; }
+function toggleIn(list, v) { var i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); }
+function pending() { return S.reviews.filter(function (r) { return !r.done; }); }
+function feedIdeas() {
+  var mine = IDEAS.filter(function (i) { return has(S.topicIDs, ideaBook(i).topic); });
+  var rest = IDEAS.filter(function (i) { return !has(S.topicIDs, ideaBook(i).topic); });
+  var by = {};
+  mine.forEach(function (i) { (by[i.book] = by[i.book] || []).push(i); });
+  var keys = Object.keys(by).sort(), out = [];
+  while (keys.length) {
+    keys.forEach(function (k) { if (by[k].length) out.push(by[k].shift()); });
+    keys = keys.filter(function (k) { return by[k].length; });
+  }
+  return out.concat(rest);
+}
+function finishWatching(i) {
+  if (!has(S.watched, i.id)) S.watched.push(i.id);
+  S.ideasWatched += 1;
+  if (!S.reviews.some(function (r) { return r.id === i.id; })) S.reviews.push({ id: i.id, day: 1, done: false });
+}
+function completeReview(r, correct) {
+  r.done = true;
+  if (correct && r.day === 7) { if (!has(S.kept, r.id)) S.kept.push(r.id); S.keptTotal += 1; }
+}
+function setOnboarded(v) { S.onboarded = v; lsSet('swap.onboarded', v ? '1' : '0'); }
+function fmtDate(days, withYear) {
+  var d = new Date(); d.setDate(d.getDate() + days);
+  var o = { month: 'short', day: 'numeric' }; if (withYear) o.year = 'numeric';
+  return d.toLocaleDateString('en-US', o);
+}
+
+/* ================= Small building blocks (Brand/Components.swift) ================= */
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function h(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function q(el, s) { return el.querySelector(s); }
+function qa(el, s) { return Array.prototype.slice.call(el.querySelectorAll(s)); }
+function on(el, s, fn) { qa(el, s).forEach(function (n) { n.addEventListener('click', function (e) { fn(e, n); }); }); }
+
+var P = {
+  play: '<path d="M7.5 4.8v14.4L19 12z"/>',
+  playf: '<path d="M7.5 4.8v14.4L19 12z" fill="currentColor"/>',
+  pausef: '<rect x="6.3" y="5" width="3.8" height="14" rx="1.1" fill="currentColor" stroke="none"/><rect x="13.9" y="5" width="3.8" height="14" rx="1.1" fill="currentColor" stroke="none"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
+  book: '<path d="M12 6.6C10 5 7 4.6 3.5 5.1v13.4c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5.1C17 4.6 14 5 12 6.6zM12 6.6V20"/>',
+  headphones: '<path d="M4 16v-3.5a8 8 0 0 1 16 0V16"/><rect x="3.5" y="13.5" width="4.2" height="7" rx="1.7"/><rect x="16.3" y="13.5" width="4.2" height="7" rx="1.7"/>',
+  doc: '<path d="M6.5 3h7.5l4 4v14H6.5z"/><path d="M14 3v4h4M9.5 11.5h5M9.5 15h5"/>',
+  chevL: '<path d="M15 4.5 7.5 12l7.5 7.5"/>',
+  chevR: '<path d="M9 4.5l7.5 7.5L9 19.5"/>',
+  chevD: '<path d="M4.5 8.5 12 16l7.5-7.5"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
+  xmark: '<path d="M6 6l12 12M18 6 6 18"/>',
+  bookmark: '<path d="M6.5 3.5h11v17L12 16.2l-5.5 4.3z"/>',
+  bookmarkf: '<path d="M6.5 3.5h11v17L12 16.2l-5.5 4.3z" fill="currentColor"/>',
+  share: '<path d="M12 14.5V3M8 7l4-4 4 4M8.5 10H6v10.5h12V10h-2.5"/>',
+  dots: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+  check: '<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',
+  circle: '<circle cx="12" cy="12" r="9"/>',
+  checkcf: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M7.6 12.3l3 3 5.9-6.3" stroke="var(--cut)" stroke-width="1.8"/>',
+  xcircle: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>',
+  square: '<rect x="4" y="4" width="16" height="16" rx="3.2"/>',
+  squaref: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.6" fill="currentColor" stroke="none"/><path d="M7.6 12.3l3 3 5.9-6.3" stroke="var(--cut)" stroke-width="1.8"/>',
+  arrR: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+  arrL: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
+  arrU: '<path d="M12 20V4M6 10l6-6 6 6"/>',
+  turnDR: '<path d="M6 4v7a3 3 0 0 0 3 3h11M16 10l4 4-4 4"/>',
+  turnRD: '<path d="M4 6h7a3 3 0 0 1 3 3v11M10 16l4 4 4-4"/>',
+  back15: '<path d="M4.6 13a7.5 7.5 0 1 0 2.3-6.3"/><path d="M6.5 2.8v4.4h4.3"/><text x="12.3" y="15.6" font-size="6.6" text-anchor="middle" fill="currentColor" stroke="none" font-family="-apple-system,Inter,sans-serif" font-weight="600">15</text>',
+  moon: '<path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.6 6.6 0 0 0 10.1 10.1z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  playc: '<circle cx="12" cy="12" r="9.5"/><path d="M10 8.4v7.2l5.8-3.6z"/>',
+  seal: '<path d="M12 2.8l2.2 1.6 2.7-.1.8 2.6 2.2 1.6-.9 2.5.9 2.5-2.2 1.6-.8 2.6-2.7-.1L12 21.2l-2.2-1.6-2.7.1-.8-2.6-2.2-1.6.9-2.5-.9-2.5 2.2-1.6.8-2.6 2.7.1z"/><path d="M8.6 12.2l2.3 2.3 4.5-4.7"/>',
+  stack: '<path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="M3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 9.5h18M6.5 15h4"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/>',
+  bubble: '<path d="M4 5.5h16v10.5H9l-5 4z"/>',
+  envelope: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  reload: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/>',
+  signout: '<path d="M14 4.5H6.5v15H14M10.5 12H21M17.5 8.5 21 12l-3.5 3.5"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6"/>',
+  captions: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/><path d="M7.5 9.5h9M7.5 12.5h6"/>',
+  gauge: '<path d="M3.5 16a8.5 8.5 0 1 1 17 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/>',
+  textsize: '<path d="M3 18l4.5-12L12 18M4.6 14h5.8M13.5 18l3.3-8.5L20 18M14.6 15.2h4.4"/>',
+  report: '<path d="M4 5.5h16v10.5H9l-5 4z"/><path d="M12 8.2v3.6"/><circle cx="12" cy="13.8" r=".9" fill="currentColor" stroke="none"/>',
+  thumbsdown: '<path d="M7.5 13.5V4.5H4.5v9zM7.5 13.5l3.5 6.5c1.4 0 2.3-1 2-2.4l-.8-3.6h5.6c1.3 0 2.2-1.2 1.9-2.4l-1.6-6.2c-.2-.8-1-1.4-1.9-1.4H7.5"/>',
+  quiz: '<path d="M9 9.3a3 3 0 1 1 4.3 2.7c-.9.4-1.3 1-1.3 1.9v.5"/><circle cx="12" cy="17.6" r="1" fill="currentColor" stroke="none"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>'
+};
+function ic(n, s, w) { return '<svg class="ic" width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.5) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>'; }
+var FMT = { watch: ['Watch', 'Video with captions', 'play'], listen: ['Listen', 'Audio, phone locked', 'headphones'], read: ['Read', 'Text with images', 'doc'] };
+
+function hlPath(seed) {
+  var W = 200, H = 40;
+  function j(i) { var v = Math.sin(seed * 31 + i * 17) * 43758.5453; return v - Math.floor(v) - 0.5; }
+  var top = H * 0.12, bot = H - H * 0.06, d = 'M2 ' + (top + j(1) * 4).toFixed(1);
+  for (var i = 1; i <= 6; i++) d += ' L' + (W * i / 6).toFixed(1) + ' ' + (top + j(i + 2) * 5).toFixed(1);
+  d += ' Q' + (W + 5) + ' ' + H / 2 + ' ' + (W - 1) + ' ' + (bot + j(20) * 3).toFixed(1);
+  for (var k = 5; k >= 0; k--) d += ' L' + (W * k / 6).toFixed(1) + ' ' + (bot + j(k + 9) * 5).toFixed(1);
+  d += ' Q-5 ' + (H / 2 + 2) + ' 2 ' + (top + j(1) * 4).toFixed(1) + 'Z';
+  return d;
+}
+function hlSvg(seed, cls, style) { return '<svg class="' + (cls || '') + '" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"' + (style ? ' style="' + style + '"' : '') + '><path d="' + hlPath(seed) + '"/></svg>'; }
+function word(w, marked, seed) { return marked ? '<span class="w mk">' + hlSvg(seed) + esc(w) + '</span>' : '<span class="w">' + esc(w) + '</span>'; }
+/* MarkedText: a headline where one phrase sits on the marker. */
+function MT(before, marked, after, size, weight, opts) {
+  opts = opts || {};
+  var toks = [], n = 3;
+  function add(s, m) { String(s || '').split(' ').filter(Boolean).forEach(function (w) { toks.push(word(w, m, n++)); }); }
+  add(before, false); add(marked, true); add(after, false);
+  return '<div class="mt' + (opts.anim ? ' anim' : '') + '" style="font-size:' + size + 'px;font-weight:' + (weight || 400) + (opts.color ? ';color:' + opts.color : '') + (opts.style ? ';' + opts.style : '') + '">' + toks.join(' ') + '</div>';
+}
+/* A word with a marker bar across its lower half (Swap logo, Nice., Kept., page titles). */
+function barTitle(text, size, seed, barH, up, opts) {
+  opts = opts || {};
+  return '<div style="position:relative;display:inline-block;isolation:isolate;font:600 ' + size + 'px/1.12 var(--serif);padding:0 ' + (opts.padX == null ? 2 : opts.padX) + 'px;color:var(--ink)">' +
+    hlSvg(seed, 'hlbar' + (opts.anim ? ' anim' : ''), 'left:' + (opts.left || 0) + 'px;bottom:' + up + 'px;height:' + barH + 'px;width:calc(100% - ' + (opts.left || 0) + 'px)') + esc(text) + '</div>';
+}
+function caps(t, size, color, extra) { size = size || 12; return '<span class="caps" style="font-size:' + size + 'px;letter-spacing:' + (size * 0.22).toFixed(2) + 'px' + (color ? ';color:' + color : '') + (extra ? ';' + extra : '') + '">' + esc(t) + '</span>'; }
+function pen(t, size, rot, color) { return '<span class="pen" style="font-size:' + (size || 20) + 'px;transform:rotate(' + (rot == null ? -4 : rot) + 'deg)' + (color ? ';color:' + color : '') + '">' + esc(t) + '</span>'; }
+function mark(pose, size, flip, extra) { return '<span class="mark' + (flip ? ' flip' : '') + '" style="width:' + size + 'px;height:' + Math.round(size * 0.8) + 'px' + (extra ? ';' + extra : '') + '"><img src="' + A + 'img/mark-' + pose + '.png" alt=""></span>'; }
+function rule(style) { return '<div class="rule"' + (style ? ' style="' + style + '"' : '') + '></div>'; }
+function band(c, hgt) { return '<span class="band" style="background:' + c + ';height:' + (hgt || 26) + 'px"></span>'; }
+function bookCard(b, large, attrs) {
+  return '<button class="bookcard' + (large ? ' large' : '') + '" ' + (attrs || '') + '><span class="band" style="background:' + topic(b.topic).c + '"></span><span style="flex:1;min-width:0"><b>' + esc(b.title) + '</b><span>' + esc(b.author) + '</span></span></button>';
+}
+function choice(title, selected, bandColor, attrs) {
+  return '<div><button class="choice" ' + (attrs || '') + '>' + (bandColor ? band(bandColor) : '') +
+    (selected && !bandColor ? '<span style="padding:0 8px;display:inline-block">' + MT('', title, '', 21) + '</span>' : '<span>' + esc(title) + '</span>') +
+    (selected ? '<span class="tick">' + ic('check', 22, 1.8) + '</span>' : '') + '</button>' + rule() + '</div>';
+}
+function fitAll(root) {
+  qa(root, '.fit').forEach(function (el) {
+    var max = +el.dataset.max; el.style.fontSize = max + 'px';
+    var avail = el.parentElement.clientWidth; if (!avail) return;
+    if (el.scrollWidth > avail) el.style.fontSize = Math.max(max * 0.5, Math.floor(max * avail / el.scrollWidth)) + 'px';
+  });
+}
+
+/* ================= Layers: covers, sheets, toasts, menus, alerts ================= */
+var layers = [];
+function zTop() { return 40 + layers.length * 2; }
+function openCover(el, onClose) {
+  el.classList.add('cover'); el.style.zIndex = zTop(); app.appendChild(el); layers.push(el);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('in'); }); });
+  el.close = function () {
+    if (el._closed) return; el._closed = true;
+    el.classList.remove('in'); layers.splice(layers.indexOf(el), 1);
+    setTimeout(function () { el.remove(); }, 460);
+    if (onClose) onClose();
+    refreshAll(); updateChrome();
+  };
+  setTimeout(function () { fitAll(el); }, 30);
+  updateChrome();
+  return el;
+}
+function openSheet(content, height, opts) {
+  opts = opts || {};
+  var w = h('<div class="sheet-wrap"><div class="sheet-dim"></div><div class="sheet' + (opts.paper ? ' paper' : '') + '" style="height:' + height + '"><div class="grab"></div></div></div>');
+  w.style.zIndex = zTop();
+  var sh = q(w, '.sheet'); sh.appendChild(content);
+  app.appendChild(w); layers.push(w);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add('in'); }); });
+  w.close = function () {
+    if (w._closed) return; w._closed = true;
+    w.classList.remove('in'); layers.splice(layers.indexOf(w), 1);
+    setTimeout(function () { w.remove(); }, 430);
+    if (opts.onClose) opts.onClose();
+    refreshAll(); updateChrome();
+  };
+  q(w, '.sheet-dim').addEventListener('click', w.close);
+  // Pull the sheet down by its top edge to dismiss.
+  var sy = null;
+  sh.addEventListener('pointerdown', function (e) { if (e.clientY - sh.getBoundingClientRect().top < 36 && !e.target.closest('button')) { sy = e.clientY; try { sh.setPointerCapture(e.pointerId); } catch (x) {} sh.style.transition = 'none'; } });
+  sh.addEventListener('pointermove', function (e) { if (sy != null) sh.style.transform = 'translateY(' + Math.max(0, e.clientY - sy) + 'px)'; });
+  function end(e) { if (sy == null) return; var dy = e.clientY - sy; sy = null; sh.style.transition = ''; sh.style.transform = ''; if (dy > 90) w.close(); }
+  sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
+  setTimeout(function () { fitAll(w); }, 30);
+  updateChrome();
+  return w;
+}
+var toastEl = null, toastT = 0;
+function toast(text, bottom) {
+  if (!toastEl || !toastEl.isConnected) { toastEl = h('<div class="toast glass"></div>'); app.appendChild(toastEl); }
+  toastEl.textContent = text; toastEl.style.bottom = bottom || 'calc(var(--bi) + 10px)';
+  requestAnimationFrame(function () { toastEl.classList.add('on'); });
+  clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2000);
+}
+function popMenu(anchor, items) {
+  var r = anchor.getBoundingClientRect(), ar = app.getBoundingClientRect();
+  var dim = h('<div style="position:absolute;inset:0;z-index:399"></div>');
+  var m = h('<div class="menu glass">' + items.map(function (it, i) { return '<button data-i="' + i + '"><span>' + esc(it[0]) + '</span>' + (it[1] ? ic(it[1], 20) : '') + '</button>'; }).join('') + '</div>');
+  m.style.right = Math.max(12, ar.right - r.right) + 'px';
+  if (r.bottom - ar.top < ar.height * 0.55) { m.style.top = (r.bottom - ar.top + 6) + 'px'; m.style.transformOrigin = 'top right'; } else m.style.bottom = (ar.bottom - r.top + 6) + 'px';
+  function close() { dim.remove(); m.remove(); }
+  dim.addEventListener('pointerdown', function (e) { e.stopPropagation(); close(); });
+  on(m, 'button', function (e, b) { close(); var f = items[+b.dataset.i][2]; if (f) f(); });
+  m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  app.appendChild(dim); app.appendChild(m);
+}
+function alertBox(title, msg, actions) {
+  var w = h('<div class="alert-wrap"><div class="alert glass"><h4>' + esc(title) + '</h4><p>' + esc(msg) + '</p>' + actions.map(function (a, i) { return '<button data-i="' + i + '" class="' + (a[1] || '') + '">' + esc(a[0]) + '</button>'; }).join('') + '</div></div>');
+  on(w, 'button', function (e, b) { w.remove(); var f = actions[+b.dataset.i][2]; if (f) f(); });
+  app.appendChild(w);
+}
+function share(text) {
+  try { navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { toast('Ready to share'); }); } catch (e) { toast('Ready to share'); }
+}
+
+/* Pages that redraw when state changes. */
+function live(el, draw) { el.dataset.live = '1'; el._draw = draw; draw(); return el; }
+function refreshAll() {
+  qa(app, '[data-live]').forEach(function (el) {
+    var sc = qa(el, '.scroll').map(function (s) { return s.scrollTop; });
+    el._draw();
+    qa(el, '.scroll').forEach(function (s, i) { if (sc[i] != null) s.scrollTop = sc[i]; });
+  });
+}
+
+/* Nav stack (NavigationStack) */
+function NavStack(rootBuilder) {
+  var el = h('<div class="nav"></div>'), stack = [];
+  var nav = {
+    el: el,
+    push: function (builder) {
+      var page = builder(nav); page.classList.add('navpage', 'right', 'shadow'); el.appendChild(page);
+      var prev = stack[stack.length - 1]; stack.push(page);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { page.classList.remove('right'); if (prev) prev.classList.add('under'); }); });
+      setTimeout(function () { fitAll(page); }, 30);
+    },
+    pop: function () {
+      if (stack.length < 2) return;
+      var page = stack.pop(), prev = stack[stack.length - 1];
+      page.classList.add('right'); prev.classList.remove('under');
+      setTimeout(function () { page.remove(); }, 440);
+      refreshAll();
+    }
+  };
+  var first = rootBuilder(nav); first.classList.add('navpage'); el.appendChild(first); stack.push(first);
+  setTimeout(function () { fitAll(first); }, 30);
+  return nav;
+}
+function backBtn() { return '<button class="backbtn" data-back aria-label="Back">' + ic('chevL', 22, 1.6) + '</button>'; }
+function profileBtn() { return '<button class="iconbtn" data-profile aria-label="Profile">' + ic('person', 23, 1.2) + '</button>'; }
+function wireCommon(el, nav) {
+  on(el, '[data-back]', function () { nav.pop(); });
+  on(el, '[data-profile]', function () { openProfile(); });
+}
+
+/* ================= Audio (Model/Narration.swift) ================= */
+var audio = {
+  v: new Audio(), m: new Audio(A + 'music.mp3'), id: null,
+  load: function (id) { if (this.id === id) return; this.v.src = A + 'audio/' + id + '.mp3'; this.v.preload = 'auto'; this.id = id; },
+  playFrom: function (p, rate) {
+    var v = this.v, d = v.duration || ((D.timings[this.id] || {}).duration) || 0;
+    v.playbackRate = rate;
+    try { v.currentTime = p >= 0.999 ? 0 : p * d; } catch (e) {}
+    this.m.loop = true; this.m.volume = 0.14;
+    var pr = v.play(); this.m.play().catch(function () {});
+    return pr || Promise.resolve();
+  },
+  pause: function () { this.v.pause(); this.m.pause(); }
+};
+function timing(id) { return D.timings[id]; }
+function wordIndex(tm, t) { var lo = 0, hi = tm.words.length - 1, ans = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (tm.words[m][1] <= t) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
+function chunks(tm) { var out = [], s = 0; tm.words.forEach(function (w, i) { var e = /[.?!,]$/.test(w[0]); if (i - s + 1 >= 6 || e || i === tm.words.length - 1) { out.push([s, i]); s = i + 1; } }); return out; }
+function sentences(tm) { var out = [], s = 0; tm.words.forEach(function (w, i) { if (/[.?!]$/.test(w[0]) || i === tm.words.length - 1) { out.push([s, i]); s = i + 1; } }); return out; }
+function clean(s) { return s.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); }
+function clock(s) { var t = Math.round(s); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+
+/* ================= Scenes (Feed/SceneView.swift) ================= */
+function Scene(sc) {
+  var el = h('<div class="scene ' + (sc.dark ? 's-dark' : 's-paper') + '"><div class="grid"></div><div class="s-in"></div></div>');
+  var inn = q(el, '.s-in');
+  if (sc.k === 'num') inn.innerHTML = '<div class="s-num fit" data-max="' + (sc.v.length > 4 ? 110 : 160) + '">' + esc(sc.v) + '</div>' + (sc.chart ? '<div class="s-chart"><svg viewBox="0 0 300 130" preserveAspectRatio="none"><path pathLength="1" d="M0 123.5 L39 106.6 L75 111.8 L114 78 L150 85.8 L189 54.6 L225 65 L264 32.5 L300 6.5"/></svg><i class="dot"></i></div>' : '');
+  else if (sc.k === 'bar') inn.innerHTML = '<div class="s-num fit" data-max="110">' + esc(sc.v) + '</div><div class="s-bar"><i></i></div>';
+  else if (sc.k === 'boxes') inn.innerHTML = '<div class="s-boxes"><span class="bx"></span><span class="arr">' + ic('arrR', 26, 1.2) + '</span><span class="bx hi">' + ic('check', 30, 2.6) + '</span></div>';
+  else inn.innerHTML = '<div class="s-word fit" data-max="96">' + esc(sc.v) + '</div>';
+  var num = q(el, '.s-num'), path = q(el, '.s-chart path'), dot = q(el, '.dot'), bar = q(el, '.s-bar i'), wd = q(el, '.s-word');
+  var bx = qa(el, '.bx'), arr = q(el, '.arr');
+  el.update = function (p) {
+    var ap = Math.min(1, p * 4);
+    if (num) { num.style.opacity = ap; num.style.transform = sc.k === 'num' ? 'translateY(' + ((1 - ap) * 20) + 'px)' : ''; }
+    if (path) { path.style.strokeDashoffset = 1 - Math.min(1, p * 2.2); dot.style.opacity = p > 0.45 ? 1 : 0; }
+    if (bar) bar.style.width = (sc.f * Math.min(1, p * 2) * 100) + '%';
+    if (wd) { wd.style.opacity = ap; wd.style.transform = 'scale(' + (0.92 + 0.08 * ap) + ')'; }
+    if (bx.length) { arr.style.opacity = p > 0.15 ? 1 : 0; bx[1].style.opacity = p > 0.25 ? 1 : 0; var c = q(bx[1], 'svg'); c.style.opacity = p > 0.4 ? 1 : 0; c.style.transform = 'scale(' + (p > 0.4 ? 1 : 0.4) + ')'; }
+  };
+  el.update(0);
+  return el;
+}
+function Illo(id) {
+  var el = h('<div class="illo"><div class="grid"></div><img src="' + A + 'img/illo-' + id + '.png" alt=""></div>');
+  el.img = q(el, 'img');
+  el.set = function (p) { el.img.style.transform = 'translateY(calc(-50% - 90px)) scale(' + (1 + 0.08 * Math.max(0, (p - 0.5) * 2)) + ')'; };
+  el.set(0);
+  return el;
+}
+
+/* ================= Feed (Feed/FeedView.swift + Pages.swift) ================= */
+var feeds = [];
+function Feed(opts) {
+  var standalone = !!opts.standalone;
+  var el = h('<div class="feed"><div class="fpages"></div><div class="ftop"></div></div>');
+  if (standalone) { el.style.setProperty('--bi', 'calc(var(--sb) + 6px)'); el.style.setProperty('--top', 'calc(var(--st) + 58px)'); }
+  var pagesEl = q(el, '.fpages'), topEl = q(el, '.ftop');
+  var depth = layers.length;
+  var items, index = opts.startIndex || 0;
+  var deeper = null, before = null, preview = null;
+  var progress = 0, time = 0, paused = false, stage = 'playing', accepted = true;
+  var pages = {}, raf = 0, alive = true, needTap = false, darkNow = null, busy = false;
+  var F = { el: el, standalone: standalone };
+  items = buildItems();
+
+  function buildItems() {
+    var out = opts.ideas.map(function (i) { return { t: 'idea', idea: i }; });
+    if (!standalone) {
+      var pend = pending(), r = pend.filter(function (x) { return x.day === 1; })[0] || pend[0];
+      if (r && out.length > 3) out.splice(3, 0, { t: 'recall', review: r });
+    }
+    return out;
+  }
+  function item(k) { var n = items.length; return items[((k % n) + n) % n]; }
+  function cur() { return item(index).idea; }
+  function deeperNext() { var i = cur(); if (!i) return null; var list = bookIdeas(i.book), k = list.indexOf(i); return list[(k + 1) % list.length]; }
+  function H() { return el.clientHeight || app.clientHeight; }
+  function W() { return el.clientWidth || app.clientWidth; }
+
+  function contentPage(i, p, t, ps, inDeeper) {
+    if (S.format === 'watch') return VideoPage(i, p, t, ps, inDeeper, F);
+    if (S.format === 'listen') return ListenPage(i, p, t, ps, inDeeper, F);
+    return ReadPage(i, inDeeper, function () { finishWatching(i); stage = 'tryIt'; replaceCurrent(); }, F);
+  }
+  function pageFor(it, k, isCur) {
+    if (it.t === 'recall') {
+      var rp = RecallQuestion(it.review, { showClose: false, bottom: 'calc(var(--bi) + 10px)', onFinish: function (c) { completeReview(it.review, c); go(1); } });
+      rp.classList.add('page', 'recallpage');
+      return rp;
+    }
+    var i = it.idea;
+    if (isCur && stage === 'tryIt') return TryIt(i, function (acc) {
+      accepted = acc;
+      if (acc) { S.todayAction = i.action; S.todayActionBook = ideaBook(i).title; }
+      stage = 'complete'; replaceCurrent();
+    });
+    if (isCur && stage === 'complete') return Complete(i, accepted, function () {
+      if (!S.subscribed && S.ideasWatched >= 3 && !standalone) openOffer();
+      go(1);
+    });
+    return contentPage(i, isCur ? progress : (k < index ? 1 : 0), isCur ? time : 0, isCur && paused, !!deeper);
+  }
+  function place(pg, k) { pg.style.transform = 'translate3d(0,' + ((k - index) * 100) + '%,0)'; }
+  function render(fade) {
+    pagesEl.classList.remove('anim'); pagesEl.innerHTML = ''; pages = {}; preview = null;
+    [index - 1, index + 1, index].forEach(function (k) {
+      var pg = pageFor(item(k), k, k === index); pg.classList.add('page');
+      place(pg, k); pages[k] = pg; pagesEl.appendChild(pg);
+    });
+    if (fade) pages[index].classList.add('fadein');
+    fitAll(pagesEl); renderTop(); updateDark(true);
+  }
+  function replaceCurrent() {
+    var old = pages[index], pg = pageFor(item(index), index, true);
+    pg.classList.add('page', 'fadein'); place(pg, index); pages[index] = pg;
+    pagesEl.appendChild(pg); setTimeout(function () { old.remove(); }, 460);
+    fitAll(pg); renderTop(); updateDark(true); play();
+  }
+  F.restart = function () { progress = 0; time = 0; paused = false; stage = 'playing'; render(true); play(); };
+  F.refreshSaved = function () { var pg = pages[index]; if (pg && pg.refreshSaved) pg.refreshSaved(); };
+  F.openFormat = function () { openSheet(FormatSheet(), '380px'); };
+  F.openSave = function (i) { openSheet(SaveSheet(i), '360px', { onClose: function () { F.refreshSaved(); } }); };
+  F.togglePause = togglePause;
+
+  function isDark() { var i = cur(); return !!(stage === 'playing' && S.format === 'watch' && i && !(progress > 0.5) && i.scene.dark); }
+  function updateDark(force) {
+    var d = isDark(); if (d === darkNow && !force) return; darkNow = d;
+    topEl.style.color = d ? '#fff' : 'var(--vink)';
+    if (!standalone) S.feedDark = d;
+    updateChrome();
+  }
+  F.isDark = function () { return darkNow; };
+  function renderTop() {
+    var i = cur(), html = '<div class="btns" style="opacity:' + (stage === 'playing' ? 1 : 0) + '">';
+    if (deeper) html += '<button class="pillbtn glass" data-leave>' + ic('chevL', 14, 2) + 'Feed</button>';
+    if (standalone) html += '<button class="circbtn glass" data-close aria-label="Close">' + ic('xmark', 16, 2) + '</button>';
+    html += '</div>';
+    if (deeper && i && stage === 'playing') {
+      var list = bookIdeas(deeper), pos = list.indexOf(i) + 1;
+      html += '<div class="dhead">' + caps(book(deeper).title + ' · ' + pos + ' of ' + list.length, 12) + '<div class="segs">' + list.map(function (_, k) { return '<i class="' + (k < pos ? 'on' : '') + '"></i>'; }).join('') + '</div></div>';
+    }
+    topEl.innerHTML = html;
+    on(topEl, '[data-leave]', leaveDeeper);
+    on(topEl, '[data-close]', function () { stop(); if (opts.onClose) opts.onClose(); });
+  }
+
+  /* Playback */
+  function held() { return layers.length > depth; }
+  function play() {
+    cancelAnimationFrame(raf);
+    var i = cur();
+    if (!alive || stage !== 'playing' || paused || !i || S.format === 'read') { audio.pause(); return; }
+    var pg = pages[index], tm = timing(i.id);
+    audio.load(i.id);
+    needTap = false;
+    function start() { audio.playFrom(progress, S.speed).catch(function (err) { if (err && err.name === 'NotAllowedError') { needTap = true; audio.pause(); showTap(); } }); }
+    var wasHeld = held();
+    if (!wasHeld) start();
+    function loop() {
+      if (!alive || pages[index] !== pg) return;
+      if (held()) { if (!audio.v.paused) audio.pause(); wasHeld = true; raf = requestAnimationFrame(loop); return; }
+      if (wasHeld && !needTap) { wasHeld = false; start(); }
+      var d = audio.v.duration || (tm ? tm.duration : i.seconds);
+      time = audio.v.currentTime || 0;
+      progress = Math.min(1, time / d);
+      if (pg.update) pg.update(progress, time, paused);
+      updateDark();
+      if (audio.v.ended || progress >= 0.999) { finish(); return; }
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  function showTap() {
+    if (q(el, '.tapplay')) return;
+    var t = h('<button class="tapplay"><span class="glass">' + ic('playf', 14) + 'Tap to play</span></button>');
+    t.addEventListener('click', function (e) { e.stopPropagation(); t.remove(); needTap = false; play(); });
+    el.appendChild(t);
+  }
+  function finish() {
+    cancelAnimationFrame(raf); audio.pause();
+    var i = cur(); progress = 1;
+    finishWatching(i); stage = 'tryIt'; replaceCurrent();
+  }
+  function togglePause() {
+    paused = !paused; var pg = pages[index];
+    if (pg && pg.update) pg.update(progress, time, paused);
+    if (paused) { cancelAnimationFrame(raf); audio.pause(); } else play();
+  }
+  function stop() { if (!alive) return; alive = false; cancelAnimationFrame(raf); audio.pause(); var k = feeds.indexOf(F); if (k >= 0) feeds.splice(k, 1); }
+  F.stop = stop;
+
+  /* Navigation */
+  function go(delta) {
+    if (busy) return; busy = true;
+    cancelAnimationFrame(raf); audio.pause();
+    var hgt = H();
+    pagesEl.classList.add('anim');
+    Object.keys(pages).forEach(function (k) { var pg = pages[k]; pg.style.borderRadius = ''; pg.style.transform = 'translate3d(0,' + ((+k - index - delta) * hgt) + 'px,0)'; });
+    setTimeout(function () {
+      index += delta; progress = 0; time = 0; paused = false; stage = 'playing'; accepted = true; busy = false;
+      render(false); play();
+    }, 400);
+  }
+  function settle() {
+    pagesEl.classList.add('anim');
+    Object.keys(pages).forEach(function (k) { var pg = pages[k]; pg.style.borderRadius = ''; place(pg, +k); });
+    if (preview) { var pv = preview; preview = null; pv.style.transition = 'transform .35s'; pv.style.transform = 'translate3d(-100%,0,0)'; setTimeout(function () { pv.remove(); }, 360); }
+  }
+  function goDeeper() {
+    var i = cur(), next = deeperNext();
+    if (!i || !next || busy) { settle(); play(); return; }
+    busy = true; cancelAnimationFrame(raf); audio.pause();
+    pagesEl.classList.add('anim');
+    pages[index].style.transform = 'translate3d(' + W() + 'px,0,0) scale(.9)';
+    if (!preview) { preview = contentPage(next, 0, 0, false, true); preview.classList.add('page'); preview.style.transform = 'translate3d(-100%,0,0)'; pagesEl.insertBefore(preview, pagesEl.firstChild); fitAll(preview); void preview.offsetWidth; }
+    preview.style.transition = 'transform .3s cubic-bezier(.22,1,.36,1), border-radius .3s'; preview.style.transform = 'translate3d(0,0,0)'; preview.style.borderRadius = '0';
+    setTimeout(function () {
+      if (!deeper) before = { items: items, index: index };
+      deeper = i.book; items = bookIdeas(i.book).map(function (x) { return { t: 'idea', idea: x }; });
+      index = bookIdeas(i.book).indexOf(next);
+      progress = 0; time = 0; stage = 'playing'; paused = false; busy = false;
+      render(false); play();
+    }, 300);
+  }
+  function leaveDeeper() {
+    if (!before) return;
+    items = before.items; index = before.index + 1; deeper = null; before = null;
+    progress = 0; time = 0; stage = 'playing'; paused = false;
+    render(true); play();
+  }
+
+  /* Gestures: up/down = next/previous idea, right = go deeper into the book, left = choose the format, tap = pause. */
+  var g = null;
+  el.addEventListener('pointerdown', function (e) {
+    if (e.button > 0 || busy) return;
+    var r = el.getBoundingClientRect();
+    g = { x: e.clientX, y: e.clientY, sx: e.clientX - r.left, axis: null, dx: 0, dy: 0, id: e.pointerId, hist: [[performance.now(), e.clientX, e.clientY]], target: e.target };
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (!g || e.pointerId !== g.id) return;
+    var dx = e.clientX - g.x, dy = e.clientY - g.y, adx = Math.abs(dx), ady = Math.abs(dy);
+    if (!g.axis) {
+      if (Math.max(adx, ady) < 12) return;
+      if (!(stage === 'playing' || !cur())) { g = null; return; }
+      if (adx > ady * 2.1 && g.sx > 20 && g.sx < W() - 20) g.axis = 'h';
+      else if (ady > adx) { if (g.target.closest && g.target.closest('.scroll')) { g = null; return; } g.axis = 'v'; }
+      else return;
+      try { el.setPointerCapture(g.id); } catch (err) {}
+      pagesEl.classList.remove('anim');
+    }
+    g.dx = dx; g.dy = dy; g.hist.push([performance.now(), e.clientX, e.clientY]); if (g.hist.length > 6) g.hist.shift();
+    var hgt = H(), wd = W();
+    if (g.axis === 'v') {
+      Object.keys(pages).forEach(function (k) { var pg = pages[k]; pg.style.borderRadius = '28px'; pg.style.transform = 'translate3d(0,' + ((+k - index) * hgt + dy) + 'px,0)'; });
+    } else {
+      var c = pages[index];
+      if (dx > 0) {
+        c.style.borderRadius = '28px';
+        c.style.transform = 'translate3d(' + dx + 'px,0,0) scale(' + (1 - Math.min(0.1, dx / wd * 0.2)) + ')';
+        if (!preview && cur()) {
+          var nx = deeperNext();
+          if (nx) { preview = contentPage(nx, 0, 0, false, true); preview.classList.add('page'); preview.style.borderRadius = '28px'; pagesEl.insertBefore(preview, pagesEl.firstChild); fitAll(preview); }
+        }
+        if (preview) preview.style.transform = 'translate3d(' + (-wd + dx) + 'px,0,0)';
+      } else {
+        c.style.borderRadius = ''; c.style.transform = 'translate3d(' + (dx * 0.25) + 'px,0,0)';
+        if (preview) preview.style.transform = 'translate3d(-100%,0,0)';
+      }
+    }
+  });
+  function velocity(gg) {
+    var hs = gg.hist; if (hs.length < 2) return 0;
+    var a = hs[0], b = hs[hs.length - 1], dt = Math.max(1, b[0] - a[0]);
+    return ((gg.axis === 'v' ? b[2] - a[2] : b[1] - a[1]) / dt);
+  }
+  el.addEventListener('pointerup', function (e) {
+    if (!g || e.pointerId !== g.id) return;
+    var gg = g; g = null;
+    if (!gg.axis) {
+      var t = e.target;
+      if (t.closest && t.closest('button, input, a, .scroll')) return;
+      if (cur() && stage === 'playing' && S.format !== 'read') togglePause();
+      return;
+    }
+    var hgt = H(), wd = W(), v = velocity(gg);
+    if (gg.axis === 'v') {
+      var tt = gg.dy, pp = gg.dy + v * 250;
+      if (tt < -hgt * 0.18 || pp < -hgt * 0.45) go(1);
+      else if (tt > hgt * 0.18 || pp > hgt * 0.45) go(-1);
+      else settle();
+    } else {
+      var tx = gg.dx, px = gg.dx + v * 250;
+      if (tx > wd * 0.28 || px > wd * 0.6) goDeeper();
+      else if (tx < -70) { settle(); F.openFormat(); }
+      else settle();
+    }
+  });
+  el.addEventListener('pointercancel', function () { if (g && g.axis) settle(); g = null; });
+  var wheelAcc = 0, wheelLock = false;
+  el.addEventListener('wheel', function (e) {
+    if (e.target.closest && e.target.closest('.scroll')) return;
+    if (!(stage === 'playing' || !cur()) || wheelLock || busy) return;
+    wheelAcc += e.deltaY;
+    if (Math.abs(wheelAcc) > 40) { var d = wheelAcc > 0 ? 1 : -1; wheelAcc = 0; wheelLock = true; setTimeout(function () { wheelLock = false; }, 750); go(d); }
+  }, { passive: true });
+  F.key = function (k) {
+    if (busy) return;
+    var canMove = stage === 'playing' || !cur();
+    if (k === 'ArrowDown' && canMove) go(1);
+    else if (k === 'ArrowUp' && canMove) go(-1);
+    else if (k === 'ArrowRight' && canMove) goDeeper();
+    else if (k === 'ArrowLeft' && canMove && cur()) F.openFormat();
+    else if (k === ' ' && cur() && stage === 'playing' && S.format !== 'read') togglePause();
+    else if (k === 'Escape' && deeper) leaveDeeper();
+  };
+  F.depth = function () { return depth; };
+
+  feeds.push(F);
+  render(false);
+  setTimeout(function () { fitAll(pagesEl); play(); }, 20);
+  return F;
+}
+
+/* Quiz: discreet glass button on every feed card, opens a knowledge check for that idea. */
+function quizBtn(cls) { return '<button class="quizbtn' + (cls ? ' ' + cls : '') + '" data-quiz aria-label="Check yourself on this idea"><span class="q">' + ic('quiz', 22, 1.6) + '</span>Quiz</button>'; }
+function openQuiz(Q) {
+  var cv = h('<div style="background:var(--paper)"></div>');
+  cv.appendChild(RecallQuestion({ id: Q.id, day: 0 }, { quiz: true, showClose: true, bottom: 'calc(var(--sb) + 20px)', onClose: function () { cv.close(); }, onFinish: function (c) {
+    if (!c && !S.reviews.some(function (r) { return r.id === Q.id && !r.done; })) S.reviews.push({ id: Q.id, day: 1, done: false });
+    cv.close(); toast(c ? 'You got it. Saved to your progress.' : 'It comes back tomorrow in Today.');
+  } }));
+  openCover(cv);
+}
+
+/* Video page */
+function VideoPage(i, p, t, isPaused, inDeeper, F) {
+  var B = ideaBook(i), T = ideaTopic(i), f = FMT.watch;
+  var el = h('<div class="page video">' +
+    '<div class="vscene"></div>' +
+    '<div class="vtop" style="opacity:' + (inDeeper ? 0 : 1) + '">' + caps(T.name, 12) + '<button class="fmtbtn" data-fmt aria-label="Format: Watch. Change">' + ic(f[2], 13, 2) + f[0] + ic('chevD', 10, 2.6) + '</button></div>' +
+    '<div class="vbottom"><div class="vleft">' + (S.captions ? '<div class="vcap"></div>' : '') +
+    '<div class="vsrc">' + esc(i.title) + '&nbsp; · &nbsp;' + esc(B.title) + '</div><span class="htag">HUMAN-CHECKED</span></div>' +
+    '<div class="vside">' + quizBtn() + '<button data-save aria-label="Save"></button><button data-share aria-label="Share">' + ic('share', 24, 1.2) + '</button><button data-more aria-label="More">' + ic('dots', 24) + '</button></div></div>' +
+    '<div class="vprog"><i></i></div><div class="vpause glass">' + ic('pausef', 28) + '</div></div>');
+  var sc = Scene(i.scene), il = Illo(i.id);
+  q(el, '.vscene').appendChild(sc); q(el, '.vscene').appendChild(il);
+  var cap = q(el, '.vcap'), bar = q(el, '.vprog i'), tm = timing(i.id), last = -9, lastChunk = -1, dark = null, illoOn = null;
+  var marked = i.lineMarked.toLowerCase().split(' ').map(clean), ch = tm ? chunks(tm) : [];
+  var saveBtn = q(el, '[data-save]');
+  el.refreshSaved = function () { var s = has(S.saved, i.id); saveBtn.className = s ? 'saved' : ''; saveBtn.innerHTML = ic(s ? 'bookmarkf' : 'bookmark', 24, 1.2); };
+  el.refreshSaved();
+  saveBtn.addEventListener('click', function () { F.openSave(i); });
+  on(el, '[data-share]', function () { share(i.title + ' — from ' + B.title + '. Learn it in 60 seconds on Swap.'); });
+  on(el, '[data-more]', function (e, b) { popMenu(b, [['Report a mistake', 'report', function () { toast('Thanks. A reviewer will check it.'); }], ['Not interested', 'thumbsdown'], ['About this idea', 'info']]); });
+  on(el, '[data-fmt]', function () { F.openFormat(); });
+  on(el, '[data-quiz]', function () { openQuiz(i); });
+  el.update = function (p, t, ps) {
+    sc.update(Math.min(1, p * 2));
+    var illo = p > 0.5;
+    if (illo !== illoOn) { illoOn = illo; il.classList.toggle('on', illo); sc.style.opacity = illo ? 0 : 1; }
+    il.set(p);
+    var d = !illo && i.scene.dark;
+    if (d !== dark) { dark = d; el.classList.toggle('fg-dark', d); }
+    bar.style.width = (p * 100) + '%';
+    el.classList.toggle('paused', !!ps);
+    if (cap && tm) {
+      var wi = wordIndex(tm, t);
+      if (wi !== last) {
+        last = wi;
+        var c = ch.filter(function (r) { return Math.max(0, wi) >= r[0] && Math.max(0, wi) <= r[1]; })[0] || ch[0], html = '';
+        for (var k = c[0]; k <= c[1]; k++) {
+          var w = tm.words[k][0], spoken = k <= wi, m = spoken && marked.indexOf(clean(w)) >= 0;
+          html += m ? word(w, true, k) : '<span class="w' + (spoken ? '' : ' todo') + '">' + esc(w) + '</span>';
+        }
+        cap.innerHTML = html;
+        if (c[0] !== lastChunk) { lastChunk = c[0]; cap.classList.remove('chunk'); void cap.offsetWidth; cap.classList.add('chunk'); }
+      }
+    }
+  };
+  el.update(p, t, isPaused);
+  return el;
+}
+
+/* Listen page */
+function ListenPage(i, p, t, isPaused, inDeeper, F) {
+  var B = ideaBook(i), T = ideaTopic(i), tm = timing(i.id), d = tm ? tm.duration : i.seconds;
+  var el = h('<div class="page listen"><div class="pad col" style="position:absolute;inset:0;padding-top:calc(var(--top) + ' + (inDeeper ? 62 : 0) + 'px);padding-bottom:calc(var(--bi) + 16px)">' +
+    '<div class="row" style="justify-content:space-between">' + caps(T.name, 12) + '<button class="fmtbtn" data-fmt>' + ic('headphones', 13, 2) + 'Listen' + ic('chevD', 10, 2.6) + '</button></div>' +
+    '<div style="font:italic 400 17px/1.3 var(--serif);color:var(--sec);margin-top:22px">' + esc(i.title) + '</div>' +
+    '<div class="spacer" style="min-height:16px"></div><div style="padding-right:50px"><div class="l-sent"></div><div class="l-next"></div></div><div class="spacer" style="min-height:16px"></div>' +
+    '<div class="scrub"><i></i></div><div class="clock"><span data-a>0:00</span><span data-b></span></div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:24px;padding:0 6px;color:var(--ink)"><button data-b15 aria-label="Back 15 seconds">' + ic('back15', 30, 1.3) + '</button><button class="ppbtn" data-pp aria-label="Play or pause"></button><button data-speed style="font:500 19px/1 var(--sans);width:44px;text-align:right"></button></div>' +
+    '<div style="text-align:center;font:400 16px/1.3 var(--serif);margin-top:22px">from ' + esc(B.title) + ' · ' + esc(B.author) + '</div>' +
+    '</div>' + quizBtn('quizfloat') + '</div>');
+  on(el, '[data-quiz]', function () { openQuiz(i); });
+  var sent = q(el, '.l-sent'), nxt = q(el, '.l-next'), bar = q(el, '.scrub i'), a = q(el, '[data-a]'), b = q(el, '[data-b]'), pp = q(el, '[data-pp]'), sp = q(el, '[data-speed]');
+  var marked = i.lineMarked.toLowerCase().split(' ').map(clean), ss = tm ? sentences(tm) : [], lastW = -9, lastS = -1, lastP = null;
+  sp.textContent = S.speed + 'x';
+  on(el, '[data-fmt]', function () { F.openFormat(); });
+  on(el, '[data-pp]', function () { F.togglePause(); });
+  on(el, '[data-b15]', function () { if (audio.id === i.id) audio.v.currentTime = Math.max(0, audio.v.currentTime - 15); });
+  on(el, '[data-speed]', function () { S.speed = S.speed >= 1.5 ? 1 : S.speed + 0.25; sp.textContent = S.speed + 'x'; audio.v.playbackRate = S.speed; });
+  el.update = function (p, t, ps) {
+    bar.style.width = (p * 100) + '%'; a.textContent = clock(d * p); b.textContent = '-' + clock(d * (1 - p));
+    if (ps !== lastP) { lastP = ps; pp.innerHTML = ic(ps ? 'playf' : 'pausef', 26); }
+    if (!tm) return;
+    var cw = Math.max(0, wordIndex(tm, t)), key = cw * 2 + (t > 0 ? 1 : 0);
+    if (key === lastW) return; lastW = key;
+    var si = 0; ss.forEach(function (r, k) { if (cw >= r[0] && cw <= r[1]) si = k; });
+    var r = ss[si], html = '';
+    for (var k = r[0]; k <= r[1]; k++) { var w = tm.words[k][0], spoken = k <= cw && t > 0, m = spoken && marked.indexOf(clean(w)) >= 0; html += m ? word(w, true, k) : '<span class="w' + (spoken ? '' : ' todo') + '">' + esc(w) + '</span>'; }
+    sent.innerHTML = html;
+    if (si !== lastS) {
+      lastS = si; sent.classList.remove('enter'); void sent.offsetWidth; sent.classList.add('enter');
+      var n = ss[si + 1]; nxt.textContent = n ? tm.words.slice(n[0], n[1] + 1).map(function (x) { return x[0]; }).join(' ') : '';
+    }
+  };
+  el.update(p, t, isPaused);
+  return el;
+}
+
+/* Read page */
+function ReadPage(i, inDeeper, done, F) {
+  var B = ideaBook(i), T = ideaTopic(i), blocks = (D.texts[i.id] && D.texts[i.id].read) || i.read;
+  var words = blocks.join(' ').split(' ').length;
+  var el = h('<div class="page read"><div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="gap:18px;padding-top:calc(var(--top) + ' + (inDeeper ? 62 : 0) + 'px);padding-bottom:calc(var(--bi) + 30px)">' +
+    '<div class="row" style="justify-content:space-between">' + caps(T.name, 12) + '<button class="fmtbtn" data-fmt>' + ic('doc', 13, 2) + 'Read' + ic('chevD', 10, 2.6) + '</button></div>' +
+    '<div style="font:500 40px/1.12 var(--serif)">' + esc(i.title) + '</div>' +
+    '<div style="font:400 15px/1.3 var(--serif);color:var(--sec)">' + esc(B.title) + ' · ' + esc(B.author) + ' · ' + Math.max(1, Math.floor(words / 200)) + ' min read</div>' + rule() +
+    blocks.map(function (b) {
+      if (b === 'IMG:scene') return '<div data-scene style="position:relative;height:180px;border-radius:18px;overflow:hidden;margin:6px 0;flex:none"></div>';
+      if (b === 'IMG:illo') return '<div style="background:var(--vpaper);border-radius:18px;padding:22px;margin:6px 0"><img src="' + A + 'img/illo-' + i.id + '.png" alt="" style="display:block;width:100%"></div>';
+      if (b.indexOf('MARK:') === 0) return '<div style="margin:6px 0">' + MT('', b.slice(5), '', 23, 500) + '</div>';
+      return '<p style="margin:0;font:400 19px/1.5 var(--serif)">' + esc(b) + '</p>';
+    }).join('') +
+    rule('margin-top:8px') +
+    '<div class="row" style="align-items:flex-end;justify-content:space-between"><div class="col" style="gap:4px"><span style="font:italic 400 14px/1.3 var(--serif);color:var(--sec)">Ideas retold in our own words.</span><span class="htag" style="color:var(--ink)">HUMAN-CHECKED</span></div>' + mark('point', 70, true) + '</div>' +
+    '<button class="b-ink" data-done style="margin-top:8px">I read it</button>' +
+    '</div></div>' + quizBtn('quizfloat') + '</div>');
+  on(el, '[data-quiz]', function () { openQuiz(i); });
+  qa(el, '[data-scene]').forEach(function (s) { var sc = Scene(i.scene); sc.update(1); s.appendChild(sc); });
+  on(el, '[data-fmt]', function () { F.openFormat(); });
+  on(el, '[data-done]', done);
+  return el;
+}
+
+/* Try it today */
+function TryIt(i, finish) {
+  var B = ideaBook(i), T = ideaTopic(i), words = i.action.split(' '), checked = [0];
+  var el = h('<div class="page lightpage force-light"><div class="pad col" style="position:absolute;inset:0;padding-top:calc(var(--top) + 4px);padding-bottom:var(--bi)">' +
+    caps('Try it today', 12) +
+    '<div class="row" style="gap:10px;margin-top:14px">' + band(T.c, 34) + '<div><div style="font:italic 400 16px/1.3 var(--serif)">You just learned: ' + esc(i.title) + '</div><div style="font:400 14px/1.3 var(--serif);color:var(--sec)">from ' + esc(B.title) + '</div></div></div>' +
+    '<div style="margin-top:22px">' + MT(words.slice(0, -1).join(' '), words[words.length - 1], '', 36, 500, { anim: true }) + '</div>' +
+    '<div style="font:400 16px/1.3 var(--serif);color:var(--sec);margin-top:10px">One small thing to do later today. Under 2 minutes.</div>' +
+    '<div data-steps style="margin-top:34px"></div>' +
+    '<div class="row" style="justify-content:center;align-items:flex-end;margin-top:26px"><div class="col" style="align-items:center">' + pen('just 2 minutes', 22) + '<span style="color:var(--pen);transform:translateX(30px)">' + ic('turnDR', 18, 1.6) + '</span></div>' + mark('point', 110) + '</div>' +
+    '<div class="spacer"></div><button class="b-ink" data-yes>I’ll do it</button><button class="b-link" data-no style="margin-top:14px">Not today</button>' +
+    '</div></div>');
+  var st = q(el, '[data-steps]');
+  function draw() {
+    st.innerHTML = i.steps.map(function (s, k) { var c = checked.indexOf(k) >= 0; return '<button class="choice" data-k="' + k + '" style="font-size:20px;padding:14px 0">' + ic(c ? 'squaref' : 'square', 24, 1.2) + '<span>' + esc(s) + '</span></button>' + rule(); }).join('');
+    on(st, '[data-k]', function (e, b) { toggleIn(checked, +b.dataset.k); draw(); });
+  }
+  draw();
+  on(el, '[data-yes]', function () { finish(true); });
+  on(el, '[data-no]', function () { finish(false); });
+  return el;
+}
+
+/* Idea complete */
+function Complete(i, acc, next) {
+  function chk(t, onx) { return '<div class="row" style="gap:14px;font:400 21px/1.2 var(--serif)">' + ic(onx ? 'checkcf' : 'circle', 28, 1.2) + esc(t) + '</div>'; }
+  var el = h('<div class="page lightpage"><div class="pad col" style="position:absolute;inset:0;padding-top:calc(var(--top) + 4px);padding-bottom:var(--bi)">' +
+    caps('Idea complete', 12) +
+    '<div style="margin-top:18px">' + barTitle('Nice.', 72, 9, 20, 6, { anim: true }) + '</div>' +
+    '<div style="font:400 22px/1.3 var(--serif);margin-top:18px">' + (acc ? 'You learned the idea<br>and set an action.' : 'You learned the idea.<br>It comes back tomorrow.') + '</div>' +
+    '<div class="col" style="gap:16px;margin-top:30px">' + chk('Watched', true) + chk('Picked an action', acc) + chk('Recall on day 1', false) + '</div>' +
+    rule('margin:26px 0') +
+    '<div style="position:relative">' + bookCard(ideaBook(i)) + '<span style="position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--ink)">' + ic('chevR', 16, 1.6) + '</span></div>' +
+    '<div class="spacer"></div><button class="b-ink" data-next>Continue</button></div></div>');
+  on(el, '[data-next]', next);
+  return el;
+}
+
+/* Sheets */
+function FormatSheet() {
+  var el = h('<div class="col" style="padding:0 18px"></div>');
+  function draw() {
+    el.innerHTML = '<div style="padding:34px 0 22px">' + caps('How do you want\nthis idea', 14, null, 'line-height:1.8') + '</div>' +
+      ['watch', 'listen', 'read'].map(function (f) { var m = FMT[f], onx = S.format === f; return '<button class="opt' + (onx ? ' on' : '') + '" data-f="' + f + '"><span style="width:30px">' + ic(m[2], 26, 1.2) + '</span><span style="flex:1"><b>' + m[0] + '</b><small>' + m[1] + '</small></span>' + (onx ? ic('check', 22, 1.8) : '') + '</button>'; }).join('');
+    on(el, '[data-f]', function (e, b) {
+      var f = b.dataset.f, changed = f !== S.format; S.format = f; draw();
+      setTimeout(function () { var w = el.closest('.sheet-wrap'); if (w) w.close(); if (changed) feeds.slice().forEach(function (fd) { fd.restart(); }); }, 250);
+    });
+  }
+  draw();
+  return el;
+}
+function SaveSheet(i) {
+  var el = h('<div class="col" style="padding:0 18px"></div>'), series = false, bk = false;
+  function row(sym, title, sub, onx, key) {
+    return '<button class="opt' + (onx ? ' on' : '') + '" data-k="' + key + '"><span style="width:30px">' + ic(onx && P[sym + 'f'] ? sym + 'f' : sym, 24, 1.2) + '</span><span style="flex:1"><b style="font:400 21px/1.2 var(--serif)">' + title + '</b>' + (sub ? '<small style="font-size:17px">' + esc(sub) + '</small>' : '') + '</span>' + (onx ? ic('check', 22, 1.8) : '') + '</button>';
+  }
+  function draw() {
+    el.innerHTML = '<div style="padding:34px 0 20px">' + caps('Save to library', 14) + '</div>' +
+      row('bookmark', 'Save this idea', null, has(S.saved, i.id), 'idea') +
+      row('stack', 'Save the series', '(' + bookIdeas(i.book).length + ' ideas)', series, 'series') +
+      row('book', 'Save the book', ideaBook(i).title, bk, 'book');
+    on(el, '[data-k]', function (e, b) { var k = b.dataset.k; if (k === 'idea') toggleIn(S.saved, i.id); else if (k === 'series') series = !series; else bk = !bk; draw(); });
+  }
+  draw();
+  return el;
+}
+
+/* ================= Recall (Recall/Recall.swift) ================= */
+function RecallQuestion(r, o) {
+  var Q = idea(r.id), B = ideaBook(Q), picked = null;
+  var el = h('<div class="col" style="position:absolute;inset:0;background:var(--paper);color:var(--ink)"><div class="pad col" style="flex:1;padding-top:var(--top);padding-bottom:' + o.bottom + '">' +
+    '<div class="row" style="justify-content:space-between">' + caps(o.quiz ? 'Check yourself' : 'Recall · Day ' + r.day, 12) + (o.showClose ? '<button data-x aria-label="Close" style="color:var(--ink)">' + ic('xmark', 20, 1.3) + '</button>' : '') + '</div>' +
+    '<div style="margin-top:26px">' + MT(Q.q[0], Q.q[1], Q.q[2], 38, 500) + '</div>' +
+    '<div data-ans class="col" style="gap:6px;margin-top:34px"></div><div data-fb></div><div class="spacer"></div>' +
+    '<div style="text-align:center;font:italic 400 15px/1.3 var(--serif);color:var(--sec);padding-bottom:14px">' + esc(B.title) + ' · idea ' + Q.order + ' of ' + bookIdeas(Q.book).length + '</div>' +
+    '<button class="b-ink" data-go disabled>' + (o.quiz ? 'Back to the idea' : 'Continue') + '</button></div></div>');
+  var ans = q(el, '[data-ans]'), fb = q(el, '[data-fb]'), go = q(el, '[data-go]');
+  function draw() {
+    ans.innerHTML = Q.options.map(function (op, k) {
+      var rev = picked !== null, right = k === Q.correct, isP = picked === k;
+      var icon = rev && right ? 'checkcf' : (isP ? 'xcircle' : 'circle');
+      return '<button class="ans' + (rev && right ? ' right' : '') + (rev && isP && !right ? ' wrong' : '') + '" data-k="' + k + '">' + ic(icon, 28, 1.2) + '<span>' + esc(op) + '</span></button>';
+    }).join('');
+    on(ans, '[data-k]', function (e, b) {
+      if (picked !== null) return; picked = +b.dataset.k; draw(); go.disabled = false;
+      fb.innerHTML = picked === Q.correct
+        ? '<div class="row reveal" style="justify-content:center;align-items:flex-end;margin-top:22px">' + pen(o.quiz ? 'you got it' : (r.day === 7 ? 'kept it' : 'good start'), 24) + '<span style="color:var(--pen)">' + ic('turnDR', 18, 1.6) + '</span>' + mark('run', 110) + '</div>'
+        : '<div class="col reveal" style="gap:10px;margin-top:22px"><div class="card row" style="gap:12px;padding:16px">' + ic('playc', 28, 1.2) + '<div>' + caps('10-second recap', 11) + '<div style="font:400 18px/1.3 var(--serif)">' + esc(Q.title) + '</div></div></div><div class="row" style="justify-content:space-between">' + pen(o.quiz ? 'try again tomorrow' : 'back tomorrow', 22) + mark('hmm', 84) + '</div></div>';
+    });
+  }
+  draw();
+  if (o.showClose) on(el, '[data-x]', o.onClose);
+  go.addEventListener('click', function () { if (picked !== null) o.onFinish(picked === Q.correct); });
+  return el;
+}
+function KeptView(Q, next) {
+  var el = h('<div class="scr"><div class="pad col" style="flex:1;padding-top:var(--top);padding-bottom:calc(var(--sb) + 20px)">' +
+    caps('Kept', 12) + '<div style="margin-top:18px">' + barTitle('Kept.', 88, 11, 22, 8, { anim: true }) + '</div>' +
+    '<div style="font:400 23px/1.3 var(--serif);margin-top:18px">You recalled the idea<br>after 7 days.</div>' +
+    '<div style="margin-top:28px">' + bookCard(ideaBook(Q)) + '</div>' +
+    '<div class="spacer"></div><div class="row reveal" style="justify-content:center">' + mark('happy', 170) + '</div><div class="spacer"></div>' +
+    '<button class="b-ink" data-go>Next idea</button></div></div>');
+  on(el, '[data-go]', next);
+  return el;
+}
+function openRecallFlow(start) {
+  var queue = [start].concat(pending().filter(function (r) { return r !== start; })), cur = 0;
+  var cv = h('<div style="background:var(--paper)"></div>');
+  function show(node) {
+    var old = cv.lastElementChild;
+    node.classList.add('ob-step', 'enter'); cv.appendChild(node);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { node.classList.remove('enter'); if (old) old.classList.add('leave'); }); });
+    if (old) setTimeout(function () { old.remove(); }, 460);
+  }
+  function question() {
+    var r = queue[cur];
+    show(RecallQuestion(r, { showClose: true, bottom: 'calc(var(--sb) + 20px)', onClose: function () { cv.close(); }, onFinish: function (c) {
+      completeReview(r, c); refreshAll();
+      if (c && r.day === 7) show(KeptView(idea(r.id), advance)); else advance();
+    } }));
+  }
+  function advance() { if (cur + 1 < queue.length) { cur++; question(); } else cv.close(); }
+  question();
+  openCover(cv);
+}
+
+/* ================= Offer (Profile/OfferView.swift) ================= */
+function openOffer() {
+  var yearly = true;
+  var el = h('<div><div class="pad col" style="position:absolute;inset:0;padding-top:var(--st);padding-bottom:calc(var(--sb) + 8px)">' +
+    '<div class="row" style="justify-content:flex-end"><button class="iconbtn" data-x aria-label="Close">' + ic('xmark', 20, 1.3) + '</button></div>' +
+    MT('', 'Keep', 'what you learn.', 44, 500, { anim: true }) +
+    '<div style="position:relative;margin-top:30px"><div class="timeline"><span class="line"></span>' +
+    '<div class="tl"><span class="dotc f"></span><div><div style="font:500 21px/1.2 var(--serif)">Today</div><div style="font:400 17px/1.3 var(--serif);color:var(--sec)">Full access starts</div></div></div>' +
+    '<div class="tl"><span class="dotc"></span><div><div style="font:500 21px/1.2 var(--serif)">' + fmtDate(5) + '</div><div style="font:400 17px/1.3 var(--serif);color:var(--sec)">We remind you by email and push</div></div></div>' +
+    '<div class="tl"><span class="dotc"></span><div><div>' + MT('', fmtDate(7).replace(' ', '\u00a0'), '', 21, 500) + '</div><div style="font:400 17px/1.3 var(--serif);color:var(--sec)">$59.99, unless you cancel</div></div></div>' +
+    '</div><div class="col" style="position:absolute;right:-6px;bottom:-34px;align-items:center">' + pen('no surprises', 21) + mark('calendar', 84, true, 'margin-top:-4px') + '</div></div>' +
+    '<div class="spacer"></div><div data-plans class="col" style="gap:10px"></div>' +
+    '<button class="b-ink" data-go style="margin-top:18px">Start free trial</button>' +
+    '<div style="text-align:center;font:400 15px/1.3 var(--serif);color:var(--sec);margin-top:12px">Cancel in one tap. We’ll remind you 2 days before.</div>' +
+    '<div class="row" style="justify-content:center;gap:18px;margin-top:14px;font:500 12px/1 var(--sans);color:var(--sec)"><button>Restore</button><button>Pay on the web</button><button>Terms</button></div>' +
+    '</div></div>');
+  var pl = q(el, '[data-plans]');
+  function plan(t, s, onx, y) { return '<button class="plan' + (onx ? ' on' : '') + '" data-y="' + y + '"><span><span style="display:block;font:500 20px/1.2 var(--serif)">' + t + '</span><span style="display:block;font:400 15px/1.3 var(--serif);color:var(--sec)">' + s + '</span></span>' + ic(onx ? 'checkcf' : 'circle', 26, 1.2) + '</button>'; }
+  function draw() {
+    pl.innerHTML = plan('Yearly · $59.99', 'about $5 a month · 7 days free', yearly, 1) + plan('Monthly · $9.99', 'no trial', !yearly, 0);
+    on(pl, '[data-y]', function (e, b) { yearly = b.dataset.y === '1'; draw(); });
+    q(el, '[data-go]').textContent = yearly ? 'Start free trial' : 'Subscribe';
+  }
+  draw();
+  on(el, '[data-x]', function () { el.close(); });
+  on(el, '[data-go]', function () { S.subscribed = true; el.close(); });
+  openCover(el);
+}
+
+/* ================= Onboarding (Onboarding/OnboardingFlow.swift) ================= */
+function Onboarding() {
+  var root = h('<div class="scr root"></div>');
+  function go(node) {
+    var old = root.lastElementChild;
+    node.classList.add('ob-step', 'enter'); root.appendChild(node);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { node.classList.remove('enter'); if (old) old.classList.add('leave'); }); });
+    if (old) setTimeout(function () { old.remove(); }, 460);
+    setTimeout(updateChrome, 0);
+  }
+  function head(n) { return '<div class="stephead">' + caps(n + ' of 3', 12) + '<button data-back aria-label="Back" style="color:var(--ink)">' + ic('chevL', 22, 1.6) + '</button></div>'; }
+  function wrap(inner) { return h('<div class="scr col" style="padding-top:var(--st);padding-bottom:calc(var(--sb) + 12px)">' + inner + '</div>'); }
+  function welcome() {
+    var n = h('<div class="scr pad col" style="padding-top:calc(var(--st) + 70px);padding-bottom:calc(var(--sb) + 12px)">' +
+      '<div style="text-align:center">' + barTitle('Swap', 84, 2, 22, 2, { anim: true, padX: 4 }) + '</div>' +
+      '<div style="height:56px;flex:none"></div>' +
+      '<div style="font:500 38px/1.15 var(--serif)">Same thumb.</div>' +
+      '<div>' + MT('', 'Something sticks.', '', 38, 500, { anim: true, style: 'padding:0 4px' }) + '</div>' +
+      '<div class="spacer"></div><div class="row reveal" style="justify-content:center">' + mark('hello', 150) + '</div><div class="spacer"></div>' +
+      '<button class="b-ink" data-go>Start</button><button class="b-link" style="margin-top:18px">I have a code</button></div>');
+    on(n, '[data-go]', function () { unlockAudio(); goal(); });
+    return n;
+  }
+  function goal() {
+    var goals = ['Focus', 'Money sense', 'Calm', 'Confidence', 'Better habits'];
+    var n = wrap(head(1) + '<div class="pad col" style="flex:1">' +
+      '<div style="font:400 36px/1.15 var(--serif);margin-top:28px">What do you<br>want more of?</div>' +
+      '<div class="row" style="justify-content:flex-end;margin-top:8px">' + pen('pick one', 22) + '<span style="color:var(--pen);transform:translateY(6px)">' + ic('turnRD', 18, 1.6) + '</span>' + mark('point', 74, true) + '</div>' +
+      '<div data-list></div><div class="spacer"></div><button class="b-ink" data-next>Next</button></div>');
+    var list = q(n, '[data-list]');
+    function draw() { list.innerHTML = goals.map(function (g) { return choice(g, S.goal === g, null, 'data-g="' + esc(g) + '"'); }).join(''); on(list, '[data-g]', function (e, b) { S.goal = b.dataset.g; draw(); }); }
+    draw();
+    on(n, '[data-back]', function () { go(welcome()); });
+    on(n, '[data-next]', function () { go(topicsStep()); });
+    go(n);
+  }
+  function topicsStep() {
+    var n = wrap(head(2) + '<div class="pad col" style="flex:1"><div style="font:400 36px/1.15 var(--serif);margin:28px 0 30px">Pick three.</div><div data-list></div><div class="spacer"></div><button class="b-ink" data-next>Next</button></div>');
+    var list = q(n, '[data-list]'), nx = q(n, '[data-next]');
+    function draw() {
+      list.innerHTML = TOPICS.map(function (t) { return choice(t.name, has(S.topicIDs, t.id), t.c, 'data-t="' + t.id + '"'); }).join('');
+      on(list, '[data-t]', function (e, b) { var id = b.dataset.t; if (has(S.topicIDs, id)) toggleIn(S.topicIDs, id); else if (S.topicIDs.length < 3) S.topicIDs.push(id); draw(); });
+      nx.disabled = S.topicIDs.length !== 3; nx.style.opacity = S.topicIDs.length === 3 ? 1 : 0.35;
+    }
+    draw();
+    on(n, '[data-back]', function () { goal(); });
+    on(n, '[data-next]', function () { scrollStep(); });
+    return n;
+  }
+  function scrollStep() {
+    var n = wrap(head(3) + '<div class="pad col" style="flex:1"><div style="font:400 36px/1.15 var(--serif);margin-top:28px">How much do<br>you scroll a day?</div><div class="spacer"></div>' +
+      '<div class="row" style="justify-content:space-between"><span data-h style="font:500 110px/1 var(--serif);white-space:nowrap"></span><div class="col" style="align-items:center;gap:2px"><span data-note></span><span data-mk></span></div></div>' +
+      '<input id="scroll-hours" class="slider" type="range" min="0.5" max="6" step="0.5" aria-label="Hours of scrolling a day" style="margin-top:20px"><div class="spacer"></div><button class="b-ink" data-next>Show me</button></div>');
+    var sl = q(n, 'input'); sl.value = S.scrollHours;
+    var lastPose = '';
+    function draw() {
+      var v = S.scrollHours; q(n, '[data-h]').textContent = (v % 1 ? v.toFixed(1) : v) + ' h';
+      q(n, '[data-note]').innerHTML = pen(v >= 2 ? 'same here' : 'nice', 22);
+      var pose = v >= 4 ? 'hmm' : 'happy'; if (pose !== lastPose) { lastPose = pose; q(n, '[data-mk]').innerHTML = mark(pose, 96); }
+      sl.style.setProperty('--f', ((v - 0.5) / 5.5 * 100) + '%');
+    }
+    draw();
+    sl.addEventListener('input', function () { S.scrollHours = +sl.value; draw(); });
+    on(n, '[data-back]', function () { go(topicsStep()); });
+    on(n, '[data-next]', function () { go(gestures()); });
+    go(n);
+    return n;
+  }
+  function gestures() {
+    var n = h('<div class="scr" style="background:var(--vdark);cursor:pointer" data-dark="1"></div>');
+    var sc = Scene({ k: 'num', v: '1%', chart: true, dark: true }); sc.update(1); n.appendChild(sc);
+    n.appendChild(h('<div style="position:absolute;inset:0;background:rgba(0,0,0,.35)"></div>'));
+    var ov = h('<div class="col" style="position:absolute;inset:0;padding:calc(var(--st) + 70px) 32px calc(var(--sb) + 40px);color:#fff">' +
+      '<div class="col" data-s="1" style="align-items:center;gap:4px;opacity:0;transition:opacity .4s">' + pen('next idea', 26, -3, '#fff') + ic('arrU', 26, 1.2) + '</div><div class="spacer"></div>' +
+      '<div class="col" data-s="2" style="align-items:flex-end;gap:2px;opacity:0;transition:opacity .4s;margin-bottom:30px">' + ic('arrR', 26, 1.2) + pen('go deeper', 26, -3, '#fff') + '</div>' +
+      '<div class="col" data-s="3" style="align-items:flex-start;gap:2px;opacity:0;transition:opacity .4s">' + ic('arrL', 26, 1.2) + pen('watch · listen · read', 26, -3, '#fff') + '</div>' +
+      '<div style="height:90px;flex:none"></div><div data-s="3" style="text-align:center;opacity:0;transition:opacity .4s">' + caps('Tap to start', 14, '#fff') + '</div></div>');
+    n.appendChild(ov);
+    [1, 2, 3].forEach(function (k) { setTimeout(function () { qa(ov, '[data-s="' + k + '"]').forEach(function (x) { x.style.opacity = 1; }); }, 550 * k); });
+    n.addEventListener('click', function () { unlockAudio(); setOnboarded(true); renderRoot(); });
+    setTimeout(function () { fitAll(n); }, 20);
+    return n;
+  }
+  root.appendChild(welcome());
+  return root;
+}
+
+/* ================= Main: tabs (SwapApp.swift) ================= */
+var main = null;
+function Main() {
+  var el = h('<div class="scr root"><div data-content style="position:absolute;inset:0"></div>' +
+    '<nav class="tabbar glass" aria-label="Tabs"><span class="pill"></span>' +
+    '<button data-t="feed">' + ic('play', 20, 1.5) + 'Feed</button><button data-t="today">' + ic('calendar', 20, 1.5) + 'Today</button><button data-t="library">' + ic('book', 20, 1.5) + 'Library</button></nav></div>');
+  var content = q(el, '[data-content]'), bar = q(el, '.tabbar'), feed = null, lp = 0, lpFired = false;
+  main = { el: el, bar: bar, feed: function () { return feed; } };
+  function setTab(t) {
+    S.tab = t;
+    if (feed) { feed.stop(); feed = null; }
+    content.innerHTML = '';
+    if (t === 'feed') { feed = Feed({ ideas: feedIdeas() }); content.appendChild(feed.el); }
+    else if (t === 'today') content.appendChild(NavStack(TodayView).el);
+    else content.appendChild(NavStack(LibraryView).el);
+    movePill(); updateChrome();
+  }
+  function movePill() {
+    var b = q(bar, '[data-t="' + S.tab + '"]'), pill = q(bar, '.pill');
+    if (!b.offsetWidth) { requestAnimationFrame(movePill); return; }
+    pill.style.left = b.offsetLeft + 'px'; pill.style.width = b.offsetWidth + 'px';
+  }
+  qa(bar, '[data-t]').forEach(function (b) {
+    b.addEventListener('click', function () { if (lpFired) { lpFired = false; return; } if (S.tab !== b.dataset.t) setTab(b.dataset.t); });
+    b.addEventListener('pointerdown', function () { lpFired = false; clearTimeout(lp); if (b.dataset.t === 'today') lp = setTimeout(function () { lpFired = true; openDemoMenu(); }, 800); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(lp); }); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+  main.movePill = movePill;
+  main.setTab = setTab;
+  setTimeout(function () { setTab(S.tab); }, 0);
+  return el;
+}
+window.addEventListener('resize', function () { if (main) main.movePill(); });
+
+function renderRoot() {
+  feeds.slice().forEach(function (f) { f.stop(); });
+  layers.slice().forEach(function (l) { l.close(); });
+  qa(app, '.root').forEach(function (r) { r.classList.add('out'); setTimeout(function () { r.remove(); }, 420); });
+  main = null;
+  var r = S.onboarded ? Main() : Onboarding();
+  app.insertBefore(r, q(app, '#statusbar'));
+  updateChrome();
+}
+
+/* Status bar, home bar and tab bar colors follow what is on screen. */
+function updateChrome() {
+  var dark = false, top = layers[layers.length - 1];
+  if (main) {
+    var fd = main.feed(), onDark = S.tab === 'feed' && !!(fd && fd.isDark());
+    main.bar.classList.toggle('ondark', onDark);
+    dark = onDark;
+  }
+  if (top) { var f = feeds.filter(function (x) { return top.contains(x.el); })[0]; dark = f ? !!f.isDark() : false; }
+  else if (!main) dark = !!q(app, '.root:not(.out) [data-dark="1"]');
+  app.style.setProperty('--sbc', dark ? '#fff' : 'var(--ink)');
+}
+
+/* ================= Today (Today/TodayView.swift) ================= */
+function TodayView(nav) {
+  var el = h('<div></div>');
+  live(el, function () {
+    var pend = pending();
+    el.innerHTML = '<div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="padding-top:calc(var(--st) + 8px);padding-bottom:130px">' +
+      '<div class="row" style="justify-content:space-between">' + caps('Today', 12) + profileBtn() + '</div>' +
+      '<div style="margin-top:18px">' + MT('Your reviews for', 'today.', '', 40, 500) + '</div>' +
+      rule('margin-top:26px') +
+      S.reviews.map(function (r, k) { var Q = idea(r.id); return '<button class="row" data-r="' + k + '" style="gap:14px;padding:16px 0;width:100%;color:var(--ink)">' + band(ideaTopic(Q).c, 40) + '<span style="flex:1"><span style="display:block;font:400 21px/1.2 var(--serif)">' + esc(ideaBook(Q).title) + '</span><span style="display:block;font:400 16px/1.3 var(--serif);color:var(--sec);margin-top:3px">Day ' + r.day + ' · Recall</span></span>' + ic(r.done ? 'checkcf' : 'circle', 30, 1.1) + '</button>' + rule(); }).join('') +
+      (pend.length ? '<button class="b-ink" data-start style="margin-top:24px">Start · ' + pend.length + ' questions</button>'
+        : '<div class="row reveal" style="justify-content:center;align-items:flex-end;margin-top:18px">' + pen('all done for today', 22) + mark('happy', 90) + '</div>') +
+      '<div style="margin-top:40px">' + caps("Tonight's check-in", 11, 'var(--sec)') + '</div>' +
+      '<button class="card row" data-checkin style="align-items:flex-start;gap:14px;padding:18px;margin-top:12px;width:100%;box-sizing:border-box;text-align:left"><span style="flex:1"><span style="display:block;font:500 22px/1.2 var(--serif)">' + (S.checkInDone ? 'Done. Nice work.' : 'Did you try it?') + '</span><span style="display:block;font:italic 400 17px/1.3 var(--serif);color:var(--sec);margin-top:6px">' + esc(S.todayAction || 'Pick an action from the feed.') + '</span><span style="display:block;font:400 14px/1.3 var(--serif);color:var(--sec);margin-top:6px">from ' + esc(S.todayActionBook) + '</span></span>' + ic(S.checkInDone ? 'checkcf' : 'moon', 24, 1.2) + '</button>' +
+      '<div style="margin-top:32px">' + caps('Your week', 11, 'var(--sec)') + '</div>' +
+      '<button class="card row" data-week style="padding:18px;margin-top:12px;width:100%;box-sizing:border-box;justify-content:space-between;font:400 20px/1.2 var(--serif)">' + (S.kept.length + 7) + ' kept · 4 actions done' + ic('chevR', 16, 1.6) + '</button>' +
+      '<div style="margin-top:32px">' + caps('Journal', 11, 'var(--sec)') + '</div><div style="margin-top:4px">' +
+      S.journal.map(function (j) { return '<div class="row" style="align-items:baseline;gap:14px;padding:12px 0"><span style="width:52px;flex:none;font:600 12px/1 var(--sans);color:var(--sec)">' + esc(j[0]) + '</span><span style="font:italic 400 17px/1.3 var(--serif)">' + esc(j[1]) + '</span></div>' + rule(); }).join('') +
+      '</div></div></div>';
+    wireCommon(el, nav);
+    on(el, '[data-r]', function (e, b) { var r = S.reviews[+b.dataset.r]; if (!r.done) openRecallFlow(r); });
+    on(el, '[data-start]', function () { openRecallFlow(pending()[0]); });
+    on(el, '[data-checkin]', function () { openSheet(CheckIn(), 'calc(100% - 44px)', { paper: true }); });
+    on(el, '[data-week]', function () { nav.push(WeekView); });
+  });
+  return el;
+}
+function CheckIn() {
+  var el = h('<div class="pad col" style="flex:1;padding-top:40px;padding-bottom:calc(var(--sb) + 12px)">' +
+    caps('8:00 PM check-in', 12) + '<div style="margin-top:20px">' + MT('Did you', 'try it?', '', 44, 500, { anim: true }) + '</div>' +
+    '<div style="font:italic 400 21px/1.3 var(--serif);margin-top:16px">' + esc(S.todayAction || '') + '</div>' +
+    '<div class="spacer"></div><div class="row" style="justify-content:center">' + mark('card', 160) + '</div><div class="spacer"></div>' +
+    '<input id="journal-note" placeholder="One line for your journal (optional)" style="border:0;outline:0;background:transparent;font:400 18px/1.3 var(--serif);padding:12px 0;border-bottom:1px solid var(--rule);margin-bottom:24px;color:var(--ink);user-select:text;-webkit-user-select:text">' +
+    '<button class="b-ink" data-done>Done</button><button class="b-out" data-later style="margin-top:12px">Not yet</button><button class="b-link" data-skip style="margin-top:14px">Skip</button></div>');
+  function close() { var w = el.closest('.sheet-wrap'); if (w) w.close(); }
+  on(el, '[data-done]', function () { S.checkInDone = true; var v = q(el, 'input').value.trim(); if (v) S.journal.unshift(['Today', v]); close(); });
+  on(el, '[data-later]', close); on(el, '[data-skip]', close);
+  return el;
+}
+function WeekView(nav) {
+  var now = new Date(), st = new Date(now); st.setDate(now.getDate() - now.getDay());
+  var en = new Date(st); en.setDate(st.getDate() + 6);
+  var range = st.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '–' + en.getDate();
+  function stat(v, l, circ) {
+    return '<div class="row" style="gap:18px;padding:14px 0"><span style="position:relative;font:500 44px/1.1 var(--serif)">' + esc(v) +
+      (circ ? '<svg viewBox="0 0 80 66" style="position:absolute;left:50%;top:50%;width:74px;height:62px;transform:translate(-50%,-50%) rotate(-20deg);overflow:visible"><ellipse cx="40" cy="33" rx="37" ry="31" pathLength="1" fill="none" stroke="var(--pen)" stroke-width="2.2" stroke-linecap="round" style="stroke-dasharray:1 1;animation:circ .8s ease-in-out .4s both"/></svg>' : '') +
+      '</span>' + caps(l, 12) + '<span class="spacer"></span>' + (circ ? '<span class="col" style="align-items:center">' + pen('best week yet', 20) + mark('circle', 70, false, 'margin-top:-6px') + '</span>' : '') + '</div>' + rule();
+  }
+  var el = h('<div><div class="pad col" style="position:absolute;inset:0;padding-top:var(--st)">' + backBtn() +
+    '<div style="margin-top:8px">' + caps('Your week · ' + range, 12) + '</div>' +
+    '<div style="margin-top:18px">' + MT('Something', 'stuck.', '', 48, 500, { anim: true }) + '</div>' +
+    rule('margin-top:28px') + stat('23', 'ideas') + stat(String(S.kept.length + 7), 'kept', true) + stat('4', 'actions done') + stat('1h 52m', 'here instead of scrolling') +
+    '<div class="spacer"></div><button class="b-ink" data-share style="margin-bottom:calc(var(--bi) + 10px)">Share your week</button></div></div>');
+  wireCommon(el, nav);
+  on(el, '[data-share]', function () { share('My week on Swap: 23 ideas, ' + (S.kept.length + 7) + ' kept, 4 actions done.'); });
+  return el;
+}
+
+/* ================= Library (Library/LibraryView.swift) ================= */
+function ideaRow(Q) {
+  return '<button class="ideaRow" data-idea="' + Q.id + '">' + ic('playc', 30, 0.9) + '<span style="flex:1;text-align:left"><span style="display:block;font:500 20px/1.2 var(--serif)">' + esc(Q.title) + '</span><span style="display:block;font:400 15px/1.3 var(--serif);color:var(--sec);margin-top:3px">' + dur(Q) + '</span></span>' + (has(S.kept, Q.id) ? '<span class="kstamp">KEPT</span>' : '') + '</button>' + rule();
+}
+function wireRows(el, nav) {
+  on(el, '[data-idea]', function (e, b) { var Q = idea(b.dataset.idea); nav.push(function (n) { return SeriesView(n, Q); }); });
+}
+function LibraryView(nav) {
+  var el = h('<div><div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="padding-top:calc(var(--st) + 8px);padding-bottom:130px">' +
+    '<div class="row" style="justify-content:space-between">' + caps('Library', 12) + profileBtn() + '</div>' +
+    '<div style="margin-top:18px">' + MT('Explore ideas by', 'topic.', '', 40, 500) + '</div>' +
+    '<label class="search" style="margin-top:22px"><span style="color:var(--sec)">' + ic('search', 20, 1.6) + '</span><input id="lib-search" type="text" enterkeyhint="search" placeholder="Search ideas, books, authors" autocomplete="off"></label>' +
+    '<div data-body></div></div></div></div>');
+  var body = q(el, '[data-body]'), input = q(el, 'input');
+  function yours(sym, t, n, key) { return '<button class="row" data-list="' + key + '" style="gap:14px;padding:16px 0;width:100%;color:var(--ink)">' + ic(sym, 22, 1.2) + '<span style="flex:1;font:400 21px/1.2 var(--serif);text-align:left">' + t + '</span><span style="font:400 13px/1 var(--sans);color:var(--sec)">' + n + '</span>' + ic('chevR', 15, 1.6) + '</button>' + rule(); }
+  function draw() {
+    var qv = input.value.trim().toLowerCase();
+    if (!qv) {
+      body.innerHTML = '<div style="margin-top:18px">' + TOPICS.map(function (t) { return '<button class="row" data-topic="' + t.id + '" style="gap:14px;padding:16px 0;width:100%;color:var(--ink)">' + band(t.c, 30) + '<span style="flex:1;font:400 21px/1.2 var(--serif);text-align:left">' + esc(t.name) + '</span><span style="font:400 13px/1 var(--sans);color:var(--sec)">' + t.n[0] + '</span>' + ic('chevR', 15, 1.6) + '</button>' + rule(); }).join('') + '</div>' +
+        '<div style="margin-top:34px">' + caps('Yours', 11, 'var(--sec)') + '</div><div>' + yours('bookmark', 'Saved', S.saved.length, 'saved') + yours('seal', 'Kept', S.kept.length, 'kept') + '</div>';
+    } else {
+      var res = IDEAS.filter(function (Q) { var B = ideaBook(Q); return Q.title.toLowerCase().indexOf(qv) >= 0 || B.title.toLowerCase().indexOf(qv) >= 0 || B.author.toLowerCase().indexOf(qv) >= 0 || ideaTopic(Q).name.toLowerCase().indexOf(qv) >= 0; });
+      body.innerHTML = '<div style="margin-top:20px">' + (res.length ? res.map(ideaRow).join('') : '<div class="col" style="align-items:center;gap:12px;padding-top:50px">' + mark('hmm', 130) + '<div style="font:500 24px/1.2 var(--serif)">Nothing on that yet.</div><div style="font:400 17px/1.3 var(--serif);color:var(--sec)">New topics arrive every month.</div></div>') + '</div>';
+    }
+    on(body, '[data-topic]', function (e, b) { var t = topic(b.dataset.topic); nav.push(function (n) { return TopicView(n, t); }); });
+    on(body, '[data-list]', function (e, b) { var k = b.dataset.list; nav.push(function (n) { return IdeaListView(n, k === 'saved' ? 'Saved' : 'Kept', IDEAS.filter(function (Q) { return has(k === 'saved' ? S.saved : S.kept, Q.id); })); }); });
+    wireRows(body, nav);
+  }
+  input.addEventListener('input', draw);
+  input.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') input.blur(); });
+  el.dataset.live = '1'; el._draw = draw; draw();
+  wireCommon(el, nav);
+  return el;
+}
+function TopicView(nav, t) {
+  var el = h('<div><div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="padding-top:var(--st);padding-bottom:130px">' +
+    '<div class="row" style="justify-content:space-between">' + backBtn() + profileBtn() + '</div>' +
+    '<div class="row" style="gap:10px;margin-top:14px">' + band(t.c, 22) + caps(t.name, 12) + '</div>' +
+    '<div style="position:relative;margin-top:16px;padding-right:50px">' + MT(t.tag[0], t.tag[1], '', 44, 500, { anim: true }) + '<span style="position:absolute;right:-14px;bottom:4px">' + mark('hello', 72) + '</span></div>' +
+    '<div style="margin-top:30px">' + caps(t.n[0] + ' ideas · ' + t.n[1] + ' books', 11) + '</div>' +
+    '<div data-rows style="margin-top:8px"></div>' +
+    '<div style="margin-top:34px">' + caps('Books', 11) + '</div><div class="col" style="gap:12px;margin-top:14px">' + booksIn(t.id).map(function (b) { return bookCard(b, false, 'data-book="' + b.id + '"'); }).join('') + '</div>' +
+    '</div></div></div>');
+  var rows = q(el, '[data-rows]');
+  live(rows, function () { rows.innerHTML = ideasIn(t.id).map(ideaRow).join(''); wireRows(rows, nav); });
+  wireCommon(el, nav);
+  on(el, '[data-book]', function (e, b) { var B = book(b.dataset.book); nav.push(function (n) { return BookView(n, B); }); });
+  return el;
+}
+function BookView(nav, B) {
+  var list = bookIdeas(B.id);
+  var el = h('<div><div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="padding-top:var(--st);padding-bottom:200px">' + backBtn() +
+    '<div style="margin-top:8px">' + bookCard(B, true, 'style="cursor:default"') + '</div>' +
+    '<div style="font:400 21px/1.35 var(--serif);margin-top:20px">' + esc(B.summary) + '</div>' +
+    '<div style="font:italic 400 15px/1.3 var(--serif);color:var(--sec);margin-top:8px">Ideas retold in our own words.</div>' + rule('margin-top:24px') +
+    '<div style="margin-top:22px">' + caps(list.length + ' ideas', 11) + '</div><div data-rows style="margin-top:6px"></div>' +
+    '<button class="b-link" style="align-self:flex-start;margin-top:22px;padding-left:0">Buy the book</button></div></div>' +
+    '<div class="pad" style="position:absolute;left:0;right:0;bottom:calc(var(--sb) + 92px)"><button class="b-ink" data-play>Continue · idea 1 of ' + list.length + '</button></div></div>');
+  var rows = q(el, '[data-rows]');
+  live(rows, function () { rows.innerHTML = list.map(ideaRow).join(''); wireRows(rows, nav); });
+  wireCommon(el, nav);
+  on(el, '[data-play]', function () { openPlayer(list, 0); });
+  return el;
+}
+function SeriesView(nav, Q) {
+  var list = bookIdeas(Q.book), pos = list.indexOf(Q) + 1, w = Q.title.split(' ');
+  var el = h('<div><div class="pad col" style="position:absolute;inset:0;padding-top:var(--st)">' +
+    '<div class="row" style="justify-content:space-between">' + backBtn() + '<button class="iconbtn" data-save aria-label="Save"></button></div>' +
+    '<div style="margin-top:14px">' + caps(ideaBook(Q).title + ' · ' + pos + ' of ' + list.length, 12) + '</div>' +
+    '<div class="segs" style="margin-top:12px">' + list.map(function (_, k) { return '<i style="opacity:1;background:' + (k < pos ? 'var(--hl)' : 'var(--rule)') + '"></i>'; }).join('') + '</div>' +
+    '<div style="margin-top:34px">' + MT(w.slice(0, -1).join(' '), w[w.length - 1], '', 48, 500, { anim: true }) + '</div>' +
+    '<div style="font:400 21px/1.35 var(--serif);margin-top:18px">' + esc(Q.read[0]) + '</div>' +
+    '<div data-scene style="position:relative;height:190px;border-radius:20px;overflow:hidden;margin-top:26px;flex:none"></div>' +
+    '<div class="spacer"></div><button class="b-ink" data-play style="margin-bottom:calc(var(--sb) + 92px)">' + ic('play', 18, 2) + 'Watch idea</button></div></div>');
+  var sc = Scene(Q.scene); sc.update(1); q(el, '[data-scene]').appendChild(sc);
+  var sb = q(el, '[data-save]');
+  function drawSave() { sb.innerHTML = ic(has(S.saved, Q.id) ? 'bookmarkf' : 'bookmark', 22, 1.2); }
+  drawSave();
+  sb.addEventListener('click', function () { openSheet(SaveSheet(Q), '360px', { onClose: drawSave }); });
+  wireCommon(el, nav);
+  on(el, '[data-play]', function () { openPlayer(list, pos - 1); });
+  return el;
+}
+function IdeaListView(nav, title, list) {
+  var el = h('<div><div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="padding-top:var(--st);padding-bottom:130px">' + backBtn() +
+    '<div style="margin-top:8px">' + MT('', title, '', 44, 500) + '</div><div style="margin-top:18px">' + list.map(ideaRow).join('') + '</div>' +
+    (list.length ? '' : '<div class="col" style="align-items:center;gap:10px;padding-top:60px">' + mark('rest', 130) + '<div style="font:400 20px/1.3 var(--serif);color:var(--sec)">Nothing here yet.</div></div>') +
+    '</div></div></div>');
+  wireCommon(el, nav); wireRows(el, nav);
+  return el;
+}
+/* Full-screen player opened from the library. */
+function openPlayer(list, start) {
+  var cv = h('<div style="background:var(--vdark)"></div>'), fd = null;
+  openCover(cv, function () { if (fd) fd.stop(); });
+  fd = Feed({ ideas: list, startIndex: start, standalone: true, onClose: function () { cv.close(); } });
+  cv.appendChild(fd.el);
+}
+
+/* ================= Profile (Profile/ProfileFlow.swift) ================= */
+function openProfile() {
+  var holder = h('<div style="position:relative;flex:1"></div>');
+  var w = openSheet(holder, 'calc(100% - 44px)', { paper: true });
+  var nav = NavStack(function (n) { return YouView(n, function () { w.close(); }); });
+  holder.appendChild(nav.el);
+}
+function scaffold(nav, title, opts, content) {
+  opts = opts || {};
+  var el = h('<div><div class="scroll" style="position:absolute;inset:0"><div class="pad col" style="padding-top:14px;padding-bottom:40px">' +
+    (opts.close ? '<button class="backbtn" data-close aria-label="Close">' + ic('chevD', 22, 1.6) + '</button>' : backBtn()) +
+    '<div style="margin-top:8px">' + barTitle(title, 48, title.length, 16, 4, { left: 30 }) + '</div>' +
+    (opts.sub ? '<div style="font:400 20px/1.3 var(--serif);margin-top:10px">' + esc(opts.sub) + '</div>' : '') +
+    '<div data-c style="margin-top:24px"></div></div></div></div>');
+  var c = q(el, '[data-c]');
+  live(c, function () { c.innerHTML = content(); if (opts.wire) opts.wire(c); });
+  wireCommon(el, nav);
+  if (opts.close) on(el, '[data-close]', opts.close);
+  return el;
+}
+function setRow(sym, title, o) {
+  o = o || {};
+  return '<button class="setrow" ' + (o.attrs || '') + '>' + ic(sym, 22, 1.2) + '<span><span style="display:block;font:400 19px/1.2 var(--serif)">' + esc(title) + '</span>' + (o.sub ? '<span style="display:block;font:400 15px/1.3 var(--serif);color:var(--sec);margin-top:2px">' + esc(o.sub) + '</span>' : '') + '</span>' +
+    (o.value ? '<span style="font:400 17px/1.2 var(--serif);color:var(--sec)">· ' + esc(o.value) + '</span>' : '') + '<span class="spacer"></span>' + (o.right || ic('chevR', 15, 1.6)) + '</button>' + (o.last ? '' : rule('margin-left:42px'));
+}
+function YouView(nav, close) {
+  return scaffold(nav, 'You', { close: close, wire: function (c) {
+    on(c, '[data-go]', function (e, b) { var k = b.dataset.go; nav.push({ topics: TopicsSettings, notif: NotificationsView, appear: AppearanceView, sub: SubscriptionView, account: AccountView }[k]); });
+  } }, function () {
+    return '<div class="col" style="gap:22px">' +
+      '<button class="card row" data-go="account" style="gap:14px;padding:14px;width:100%;box-sizing:border-box"><span style="width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:400 24px/1 var(--serif)">M</span><span style="font:400 19px/1.2 var(--serif)">marko@example.com</span></button>' +
+      '<div class="row" style="align-items:flex-end;gap:8px"><div style="flex:1">' + MT('', String(S.keptTotal), 'ideas kept since March.', 28, 500) + '</div>' + mark('happy', 86) + '</div>' +
+      '<div class="setcard">' + setRow('stack', 'Topics', { attrs: 'data-go="topics"' }) + setRow('bell', 'Notifications', { attrs: 'data-go="notif"' }) +
+      setRow('sun', 'Appearance', { value: S.appearance[0].toUpperCase() + S.appearance.slice(1), attrs: 'data-go="appear"' }) + setRow('play', 'Playback', { attrs: 'data-go="appear"' }) +
+      setRow('card', 'Subscription', { value: S.cancelled ? 'Ends ' + fmtDate(7) : (S.subscribed ? 'Yearly' : 'Free trial'), attrs: 'data-go="sub"' }) + setRow('help', 'Help', { attrs: 'data-go="account"', last: true }) + '</div></div>';
+  });
+}
+function TopicsSettings(nav) {
+  return scaffold(nav, 'Your topics', { sub: 'Pick three.', wire: function (c) {
+    on(c, '[data-t]', function (e, b) { var id = b.dataset.t; if (has(S.topicIDs, id)) toggleIn(S.topicIDs, id); else if (S.topicIDs.length < 3) S.topicIDs.push(id); refreshAll(); });
+  } }, function () {
+    return '<div class="col" style="gap:10px">' + TOPICS.map(function (t) { var o = has(S.topicIDs, t.id); return '<button class="row" data-t="' + t.id + '" style="gap:14px;padding:16px;border-radius:16px;background:' + (o ? 'var(--hl-soft)' : 'var(--surface)') + ';width:100%;box-sizing:border-box;color:var(--ink)">' + band(t.c, 26) + '<span style="flex:1;font:400 20px/1.2 var(--serif);text-align:left">' + esc(t.name) + '</span>' + (o ? ic('check', 20, 1.8) : '') + '</button>'; }).join('') + '</div>';
+  });
+}
+function NotificationsView(nav) {
+  function tg(sym, t, sub, key, locked, last) { var o = locked ? true : S[key]; return setRow(sym, t, { sub: sub, last: last, attrs: locked ? '' : 'data-k="' + key + '"', right: '<span class="sw' + (o ? ' on' : '') + (locked ? ' locked' : '') + '"></span>' }); }
+  return scaffold(nav, 'Notifications', { sub: 'Two a day at most.', wire: function (c) { on(c, '[data-k]', function (e, b) { S[b.dataset.k] = !S[b.dataset.k]; refreshAll(); }); } }, function () {
+    return '<div class="col" style="gap:16px"><div class="setcard">' + tg('bell', 'Evening check-in', '8:00 PM', 'notifyEvening') + tg('bubble', 'Questions waiting', 'around noon', 'notifyQuestions') + tg('calendar', 'Your week', 'Sunday 6:00 PM', 'notifyWeek') + tg('card', 'Billing reminders', 'always on', null, true, true) + '</div>' +
+      '<div class="setcard">' + setRow('moon', 'Quiet hours', { sub: '10 PM to 8 AM', last: true }) + '</div></div>';
+  });
+}
+function AppearanceView(nav) {
+  function thumb(a) {
+    var bg = a === 'system' ? 'linear-gradient(to top left,#3A3833 50%,#E9E8E3 50%)' : (a === 'paper' ? '#F7F6F1' : '#14120E');
+    return '<span class="thumb' + (S.appearance === a ? ' on' : '') + '" style="background:' + bg + '">' + (S.appearance === a ? '<span style="color:#1D1A14;--cut:#fff">' + ic('checkcf', 26) + '</span>' : '') + '</span>';
+  }
+  return scaffold(nav, 'Appearance', { wire: function (c) {
+    on(c, '[data-a]', function (e, b) { S.appearance = b.dataset.a; app.dataset.theme = S.appearance; refreshAll(); updateChrome(); });
+    on(c, '[data-fmtmenu]', function (e, b) { popMenu(b, ['watch', 'listen', 'read'].map(function (f) { return [FMT[f][0], S.format === f ? 'check' : null, function () { S.format = f; refreshAll(); }]; })); });
+    on(c, '[data-speedmenu]', function (e, b) { popMenu(b, [1, 1.25, 1.5].map(function (s) { return [s + 'x', S.speed === s ? 'check' : null, function () { S.speed = s; refreshAll(); }]; })); });
+    on(c, '[data-cap]', function () { S.captions = !S.captions; refreshAll(); });
+    var r = q(c, '.slider'); if (r) r.addEventListener('input', function () { r.style.setProperty('--f', (r.value * 100) + '%'); });
+  } }, function () {
+    return '<div class="thumbs">' + ['system', 'paper', 'ink'].map(function (a) { return '<button data-a="' + a + '">' + thumb(a) + '<span style="font:400 17px/1.2 var(--serif)">' + a[0].toUpperCase() + a.slice(1) + '</span></button>'; }).join('') + '</div>' +
+      rule('margin:28px 0') + '<div style="margin-bottom:12px">' + caps('Playback', 12) + '</div>' +
+      '<div class="setcard">' + setRow('play', 'Default format', { attrs: 'data-fmtmenu', right: '<span style="font:400 17px/1.2 var(--serif);color:var(--sec);margin-right:6px">' + FMT[S.format][0] + '</span>' + ic('chevR', 15, 1.6) }) +
+      setRow('gauge', 'Speed', { attrs: 'data-speedmenu', right: '<span style="font:400 17px/1.2 var(--serif);color:var(--sec);margin-right:6px">' + S.speed + 'x</span>' + ic('chevR', 15, 1.6) }) +
+      setRow('captions', 'Captions', { attrs: 'data-cap', right: '<span class="sw' + (S.captions ? ' on' : '') + '"></span>' }) +
+      '<div style="padding:12px 0"><div class="row" style="gap:16px">' + ic('textsize', 22, 1.2) + '<span style="font:400 19px/1.2 var(--serif)">Text size</span></div><div style="padding-left:42px;margin-top:6px"><input id="text-size" class="slider" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Text size"></div></div></div>';
+  });
+}
+function AccountView(nav) {
+  return scaffold(nav, 'Account', { wire: function (c) {
+    on(c, '[data-del]', function () { alertBox('Delete your account?', 'This is a demo. Nothing will be deleted.', [['Delete', 'red'], ['Cancel', 'bold']]); });
+  } }, function () {
+    return '<div class="col" style="gap:18px;align-items:center"><div class="setcard" style="align-self:stretch">' + setRow('envelope', 'Email', { sub: 'marko@example.com' }) + setRow('reload', 'Restore purchases') + setRow('doc', 'Terms') + setRow('shield', 'Privacy') + setRow('bubble', 'Contact us') + setRow('signout', 'Sign out', { last: true }) + '</div>' +
+      '<button data-del class="row" style="align-self:stretch;justify-content:center;gap:10px;padding:16px;border-radius:20px;background:rgba(229,55,43,.08);color:var(--signal);font:400 19px/1.2 var(--serif)">' + ic('trash', 20, 1.4) + 'Delete account</button>' +
+      '<div style="font:400 15px/1.3 var(--serif);color:var(--sec)">Swap 0.1 · demo</div></div>';
+  });
+}
+function SubscriptionView(nav) {
+  function info(k, v, m, last) { return '<div class="row" style="justify-content:space-between;gap:12px;padding:16px 0"><span style="font:400 19px/1.2 var(--serif)">' + k + '</span>' + (m ? MT('', v.replace(/ /g, '\u00a0'), '', 18, 500) : '<span style="font:400 18px/1.3 var(--serif);text-align:right">' + esc(v) + '</span>') + '</div>' + (last ? '' : rule()); }
+  return scaffold(nav, 'Subscription', { wire: function (c) {
+    on(c, '[data-cancel]', function () { alertBox('Cancel your subscription?', 'You keep access until ' + fmtDate(7, true) + '. Demo only, nothing is charged.', [['Cancel subscription', 'red', function () { S.cancelled = true; refreshAll(); }], ['Keep it', 'bold']]); });
+    on(c, '[data-resub]', function () { S.cancelled = false; refreshAll(); });
+  } }, function () {
+    if (S.cancelled) return '<div class="col reveal" style="gap:14px"><div style="font:500 34px/1.2 var(--serif)">Cancelled.</div><div style="font:400 19px/1.35 var(--serif)">You keep access until ' + fmtDate(7, true) + '. Your saved ideas stay.</div><div class="row" style="justify-content:center">' + pen('thanks for trying', 22) + mark('rest', 110) + '</div><button class="b-out" data-resub>Resubscribe</button></div>';
+    return '<div class="col" style="gap:24px;align-items:center"><div class="setcard" style="align-self:stretch">' + info('Plan', S.subscribed ? 'Yearly' : 'Free trial') + info('Next charge', fmtDate(7, true)) + info('Amount', '$59.99', true) + info('Reminder', '2 days before, by email and push', false, true) + '</div>' +
+      '<button data-cancel style="font:400 19px/1.2 var(--serif);color:var(--signal)">Cancel subscription</button><div style="font:400 15px/1.3 var(--serif);color:var(--sec)">Cancel in one tap. No questions needed.</div></div>';
+  });
+}
+
+/* Hidden demo menu: long press TODAY in the tab bar. */
+function openDemoMenu() {
+  var el = h('<div class="pad col" style="gap:18px;padding-top:34px;font:400 20px/1.2 var(--serif)">' + caps('Demo menu', 12, 'var(--sec)') +
+    '<button data-k="offer">Show the offer</button><button data-k="reviews">Reset reviews for today</button><button data-k="onb">Start onboarding again</button><button data-k="sub">' + (S.subscribed ? 'Mark as not subscribed' : 'Mark as subscribed') + '</button></div>');
+  var w = openSheet(el, '50%', { paper: true });
+  on(el, '[data-k]', function (e, b) {
+    var k = b.dataset.k; w.close();
+    if (k === 'offer') setTimeout(openOffer, 300);
+    else if (k === 'reviews') { S.reviews.forEach(function (r) { r.done = false; }); S.checkInDone = false; refreshAll(); }
+    else if (k === 'onb') { setOnboarded(false); S.tab = 'feed'; S.ideasWatched = 0; S.subscribed = false; S.cancelled = false; S.checkInDone = false; S.reviews.forEach(function (r) { r.done = false; }); setTimeout(renderRoot, 300); }
+    else S.subscribed = !S.subscribed;
+  });
+}
+
+/* ================= Boot ================= */
+var unlocked = false;
+function unlockAudio() {
+  if (unlocked) return; unlocked = true;
+  if (!audio.id) audio.load(feedIdeas()[0].id);
+  [audio.v, audio.m].forEach(function (a) {
+    try { a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.muted = false; }, function () { a.muted = false; }); else { a.pause(); a.muted = false; } } catch (e) { a.muted = false; }
+  });
+}
+app.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+document.addEventListener('keydown', function (e) {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  var top = layers[layers.length - 1];
+  if (e.key === 'Escape' && top && !q(app, '.alert-wrap')) { top.close(); return; }
+  var f = feeds.filter(function (x) { return x.depth() === layers.length; }).pop();
+  if (!f) return;
+  if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', ' ', 'Escape'].indexOf(e.key) >= 0) { e.preventDefault(); f.key(e.key); }
+});
+function clockTick() { var d = new Date(), el = document.getElementById('sbtime'); if (el) el.textContent = (d.getHours() % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2); }
+clockTick(); setInterval(clockTick, 30000);
+if (location.hash === '#feed') setOnboarded(true);
+if (location.hash === '#onboarding') setOnboarded(false);
+app.dataset.theme = S.appearance;
+renderRoot();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+})();
+</script>
